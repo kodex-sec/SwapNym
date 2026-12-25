@@ -1,0 +1,7 @@
+Dec 25 09:14:02 vienna-web1 nginx[812]: upstream timed out while connecting to 10.20.31.21:5432, host: "shop.corp.acme.example"
+Dec 25 09:14:03 vienna-web1 app[901]: cannot reach graz-db1.corp.acme.example (10.20.31.21) as svc.deploy
+Dec 25 09:14:05 graz-db1 sshd[1220]: Accepted publickey for j.huber from 10.20.30.12 port 50122 ssh2
+Dec 25 09:14:09 linz-backup7 borg[77]: archive of /dev/mapper/graz--db1--vg-root failed, mail to ops@acme.example
+DATABASE_URL=postgresql://shop:Winter-2026@graz-db1:5432/shop
+api_token: 7f3b9c2e41d84f0aa1
+ssl_ca_file=/etc/pki/AcmeRootCA.pem

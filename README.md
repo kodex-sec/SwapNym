@@ -1,0 +1,208 @@
+# SwapNym
+
+![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue)
+![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
+**Swap real names for pseudonyms before a log or config goes to an AI, and put
+them back into the answer.**
+
+1. Paste a text. Host names, domains, users, addresses and your company name
+   are replaced, passwords and keys are cut out.
+2. Copy the result into the AI chat.
+3. Paste the answer back. `srv-003` is `graz-db1` again.
+
+The same value always gets the same pseudonym, today and next month.
+Everything stays on your machine: no cloud service, no telemetry, no
+third-party packages.
+
+![A log on the left, the masked text on the right with a coloured mark on every pseudonym; below, a summary per kind and two names SwapNym does not know and asks about](docs/mask.png)
+
+![An answer with pseudonyms on the left, the same answer with the real names on the right](docs/restore.png)
+
+## Quick start
+
+Python 3.8 or newer is all it needs; there is nothing to install.
+
+```bash
+git clone https://github.com/kodex-sec/SwapNym.git
+cd SwapNym
+./swapnym/swapnym.py --demo     # invented names, nothing is saved
+./swapnym/swapnym.py            # your own names
+```
+
+On Windows: `py swapnym\swapnym.py`. The page opens in the browser. Under **Settings**, first
+import your inventory and add your company name. SwapNym replaces known names
+reliably; everything else it has to guess.
+
+Without the browser:
+
+```bash
+ansible-inventory -i hosts.yml --list | ./swapnym/swapnym.py import
+./swapnym/swapnym.py mask < app.log > for-the-ai.txt
+./swapnym/swapnym.py restore < answer.txt
+```
+
+`mask` prints names that you should check to stderr.
+
+## What is replaced
+
+| Kind | Example | Becomes | Found by |
+|---|---|---|---|
+| Host | `graz-db1`, `GRAZ-DB1`, `/dev/mapper/graz--db1--vg` | `srv-003` | inventory, list, internal domains |
+| Domain | `corp.acme.example` | `dom-01.example` | inventory, list, `.local`, `.lan`, `.internal`, ... |
+| Company | `AcmeRootCA.pem` | `Org001coRootCA.pem` | list, also inside other words |
+| User, group, other | `j.huber` | `user-001` | list, `ansible_user` |
+| IPv4 | `10.20.31.21` | `198.18.2.21` | automatic |
+| IPv6, MAC, e-mail | `ops@acme.example` | `mail-001@mail.example` | automatic |
+| Password, token, key | `password=...` | `[REDACTED-SECRET]` | automatic, **cannot be restored** |
+
+IPv4 addresses keep the last octet, so hosts of a /24 network stay neighbours
+and the AI can still reason about gateways and ranges.
+
+Names that look internal but are unknown are listed under **Please check**.
+One click replaces or ignores them, and SwapNym remembers it.
+
+To choose a pseudonym yourself, double-click a name in the original text, for
+example `srv1`, or select it with the mouse (`intern.acme.example`), and enter
+`web-a`. It is stored and restored like the others.
+It must not contain a real name SwapNym knows nor look like an automatic one
+(`srv-007`). Choose one that does not otherwise appear in your texts: on the way
+back, every `web-a` becomes `srv1`.
+
+![The dialog for an own pseudonym: real value linz-backup7, pseudonym backup-a, kind Host](docs/pseudonym.png)
+
+## Limits
+
+This is pseudonymization, not anonymization, and it is no guarantee.
+**Read the masked text before you send it.**
+
+- An unknown name without a digit (`bigben`) is only noticed in typical
+  places such as a syslog header or a shell prompt.
+- Generic host names such as `www`, `mail` or `backup`, learned from a text,
+  are replaced only in front of their domain (`www.corp.local`), not in
+  `www-data`. A name you add yourself is replaced everywhere.
+- Passwords are found by their context (`password=`, URLs, some command line
+  options, known token formats). A password alone on a line is not
+  recognized. Encoded data (Base64) is not looked into.
+- The structure of a text can give something away even without names.
+- Networks larger than /24 and IPv6 subnets do not keep their structure.
+- Mixed upper and lower case inside a host name is not kept.
+- Whether a masked text may go to an AI is decided by the rules of your
+  company, not by this program.
+
+## Where the names are stored
+
+One SQLite file, readable only by you and not encrypted. Keep it on an
+encrypted disk.
+
+| System | File |
+|---|---|
+| macOS | `~/Library/Application Support/SwapNym/swapnym.db` |
+| Linux | `~/.local/share/swapnym/swapnym.db` |
+| Windows | `%APPDATA%\SwapNym\swapnym.db` |
+
+`--db FILE` or `SWAPNYM_DB` choose another one; a place inside a git
+repository is refused. Pasted texts and recognized secrets are never stored.
+
+## On a server
+
+Several people can share one SwapNym: every user signs in with a name and a
+password and has names and pseudonyms of their own. On a Linux server with
+systemd (RHEL, Rocky, Alma, Fedora, Debian, Ubuntu), clone it on the server
+and run the installer:
+
+```bash
+git clone https://github.com/kodex-sec/SwapNym.git
+cd SwapNym
+sudo ./scripts/install.sh swapnym.corp.example    # first time, with the name of this server
+git pull && sudo ./scripts/install.sh             # update
+```
+
+`install.sh` copies the program to `/opt/swapnym` and sets up the service and
+nginx with https. It installs nginx with dnf or apt if it is missing and
+creates a self-signed certificate (in `/etc/pki/tls` or, on Debian and Ubuntu,
+in `/etc/ssl`). Where SELinux is on, it allows nginx to connect to the
+service; where firewalld or ufw is in use, it opens https. Without a
+firewall it only reminds you of port 443. SwapNym itself listens on
+127.0.0.1 only; systemd blocks all its connections to other machines. To use
+your own certificate, replace `swapnym.crt` and `swapnym.key` there. Then
+open `https://swapnym.corp.example/` and create the first account.
+
+### Accounts
+
+A new user creates the account on the start page; nobody sees the names of
+the others. Under **Settings → Account** every user can delete their own
+account (the password is asked again). Deleting removes the password, the
+sessions and all names of the account for good: the names are overwritten in
+the file before it is deleted, and an account number is never given out
+twice. Passwords are stored as salted PBKDF2 hashes; the password only opens
+the door, the names are not encrypted with it.
+
+The administrator manages the accounts on the server with the same program:
+
+```bash
+SN="sudo -u swapnym env SWAPNYM_DB=/var/lib/swapnym/swapnym.db python3 /opt/swapnym/swapnym/swapnym.py"
+$SN user                    # list the accounts
+$SN user anna               # new password (creates the account), the names are kept
+$SN user anna --delete      # delete the account with all its names
+sudo systemctl restart swapnym   # after deleting: the service lets go of the file
+```
+
+Files on the server: `/var/lib/swapnym/accounts.db` (users) and
+`/var/lib/swapnym/users/<id>.db` (names of one user). On your own computer
+nothing changes: there the address with the token opens the page.
+
+### By hand, on any Linux with systemd
+
+`install.sh` installs exactly the two files in [examples/](examples): the
+systemd service and the nginx site. To set it up yourself, for example with
+your own nginx configuration, Python 3.8 or newer and nginx are all you need.
+In the clone, replace `swapnym.corp.example` by the name of your server:
+
+```bash
+# program and user
+sudo mkdir -p /opt/swapnym
+sudo cp -R swapnym demo examples README.md LICENSE /opt/swapnym/
+sudo useradd --system --home-dir /var/lib/swapnym --no-create-home --shell /sbin/nologin swapnym
+
+# service: listens on 127.0.0.1:8790, names in /var/lib/swapnym
+sudo cp examples/swapnym.service /etc/systemd/system/
+sudo sed -i 's/swapnym.example.lan/swapnym.corp.example/' /etc/systemd/system/swapnym.service
+sudo systemctl daemon-reload && sudo systemctl enable --now swapnym
+
+# nginx in front, with https (certificate and key: see the file)
+sudo cp examples/nginx.conf /etc/nginx/conf.d/swapnym.conf
+sudo sed -i 's/swapnym.example.lan/swapnym.corp.example/' /etc/nginx/conf.d/swapnym.conf
+sudo setsebool -P httpd_can_network_connect on     # only with SELinux
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+On Debian and Ubuntu the sites are usually in `/etc/nginx/sites-available`
+and the certificates in `/etc/ssl`; the file says where to change that. A
+different proxy works as well, as long as it passes on the host name
+unchanged and sends nothing but `https://` to the users.
+
+### From another computer
+
+`deploy.sh` does the same over ssh: it uploads your copy, runs `install.sh`
+on the server and offers the account commands.
+
+```bash
+cp .deploy.env.example .deploy.env     # ssh host and name of the server
+./scripts/deploy.sh --setup            # first time
+./scripts/deploy.sh                    # update
+./scripts/deploy.sh --password anna    # new password (creates the account)
+./scripts/deploy.sh --users            # list the accounts
+./scripts/deploy.sh --delete-user anna # delete an account with all its names
+```
+
+## Tests
+
+```bash
+python3 -m unittest discover -s test
+```
+
+## License
+
+[MIT](LICENSE)

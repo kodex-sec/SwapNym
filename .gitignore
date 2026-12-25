@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.DS_Store
+.deploy.env
+
+# Real names must never get into the repository
+*.db
+*.db-*
+*.sqlite*
+token
+inventory/
+/inventory*
+hosts
+hosts.*
+wordlist*
+*.log
+!demo/sample.log
+
+# Certificates and keys
+*.pem
+*.key
+*.crt

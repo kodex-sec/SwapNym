@@ -1,0 +1,17 @@
+# Invented hosts for --demo and the tests
+all:
+  children:
+    web:
+      hosts:
+        vienna-web1.corp.acme.example:
+          ansible_host: 10.20.30.11
+        vienna-web2.corp.acme.example:
+          ansible_host: 10.20.30.12
+    db:
+      hosts:
+        graz-db1:
+          ansible_host: 10.20.31.21
+          ansible_user: svc.deploy
+    mgmt:
+      hosts:
+        bigben:

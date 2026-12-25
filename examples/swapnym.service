@@ -1,0 +1,43 @@
+# systemd service for SwapNym on a server, with nginx in front
+# (examples/nginx.conf). scripts/deploy.sh installs exactly this file.
+#
+# Expects the program in /opt/swapnym and a system user swapnym; the names are
+# kept in /var/lib/swapnym. By hand (replace swapnym.example.lan by the name
+# of your server, the same as in nginx):
+#   sudo useradd --system --home-dir /var/lib/swapnym --no-create-home --shell /sbin/nologin swapnym
+#   sudo cp examples/swapnym.service /etc/systemd/system/
+#   sudo sed -i 's/swapnym.example.lan/swapnym.corp.example/' /etc/systemd/system/swapnym.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now swapnym
+
+[Unit]
+Description=SwapNym - pseudonyms for texts that are passed on
+After=network.target
+
+[Service]
+User=swapnym
+Group=swapnym
+# /var/lib/swapnym, created by systemd, readable only by swapnym
+StateDirectory=swapnym
+StateDirectoryMode=0700
+UMask=0077
+Environment=SWAPNYM_DB=/var/lib/swapnym/swapnym.db PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+# --users: every user signs in with name and password and has names of their own.
+# --url: the https address of nginx; SwapNym itself listens on 127.0.0.1:8790 only.
+ExecStart=/usr/bin/python3 /opt/swapnym/swapnym/swapnym.py web --users --no-browser --port 8790 --url https://swapnym.example.lan
+Restart=on-failure
+# The kernel refuses every connection that does not stay on this machine
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
