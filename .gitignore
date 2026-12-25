@@ -20,3 +20,6 @@ wordlist*
 *.pem
 *.key
 *.crt
+
+# Editor settings are personal
+.vscode/
