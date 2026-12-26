@@ -373,11 +373,13 @@ class LastUse(Base):
             db.commit()
             db.close()
             s = sn_store.Store(p)
-            self.addCleanup(s.close)
-            r = s.rows()[0]
-            # starts with today, or everything would look unused at once
-            self.assertEqual((r["used"], r["created"]), (sn_store.today(), 1600000000))
-            self.assertEqual(sn_engine.mask("graz-db1", s)["text"], "srv-001")
+            try:
+                r = s.rows()[0]
+                # starts with today, or everything would look unused at once
+                self.assertEqual((r["used"], r["created"]), (sn_store.today(), 1600000000))
+                self.assertEqual(sn_engine.mask("graz-db1", s)["text"], "srv-001")
+            finally:
+                s.close()               # before the folder goes: Windows cannot delete an open file
 
 
 class Files(unittest.TestCase):
