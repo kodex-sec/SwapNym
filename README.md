@@ -74,19 +74,38 @@ and run the installer:
 ```bash
 git clone https://github.com/kodex-sec/SwapNym.git
 cd SwapNym
-sudo ./scripts/install.sh swapnym.corp.example    # first time, with the name of this server
+sudo ./scripts/install.sh swapnym.corp.example    # first time: the name the users open
 git pull && sudo ./scripts/install.sh             # update
 ```
 
-`install.sh` copies the program to `/opt/swapnym` and sets up the service and
-nginx with https. It installs nginx with dnf or apt if it is missing and
-creates a self-signed certificate (in `/etc/pki/tls` or, on Debian and Ubuntu,
-in `/etc/ssl`). Where SELinux is on, it allows nginx to connect to the
-service; where firewalld or ufw is in use, it opens https. Without a
-firewall it only reminds you of port 443. SwapNym itself listens on
-127.0.0.1 only; systemd blocks all its connections to other machines. To use
-your own certificate, replace `swapnym.crt` and `swapnym.key` there. Then
-open `https://swapnym.corp.example/` and create the first account.
+The name is the address the users type in the browser, for example an alias
+in DNS such as `swapnym.corp.example`; it does not have to be the name of the
+server. SwapNym answers only to exactly this name: another name or the IP
+address gets a short page that names the right address (a protection against
+DNS rebinding). To change the name later, run `install.sh` again with the new
+name; a self-signed certificate for the old one is replaced.
+
+`install.sh` copies the program to `/opt/swapnym` and sets up the service.
+SwapNym itself listens on 127.0.0.1 only; systemd blocks all its connections
+to other machines. A web server on the same machine serves it with https. The
+first time, `install.sh` asks whether that should be nginx, then shows what it
+will do, points out a certificate or an earlier setup for another name, and
+asks again before it changes anything.
+
+- **With nginx** it installs nginx with dnf or apt if it is missing and creates
+  a self-signed certificate (in `/etc/pki/tls` or, on Debian and Ubuntu, in
+  `/etc/ssl`). Where SELinux is on, it allows nginx to connect to the service;
+  where firewalld or ufw is in use, it opens https. Without a firewall it only
+  reminds you of port 443. To use your own certificate, replace `swapnym.crt`
+  and `swapnym.key` there.
+- **Without nginx** (the answer *n*, or `--no-nginx` when no one is at the
+  terminal) it sets up only the program and the service and touches neither a
+  web server nor a certificate nor the firewall. Your own web server goes in
+  front, see [Behind Apache](#behind-apache) and [By hand](#by-hand-on-any-linux-with-systemd).
+  If another program, Apache for example, uses port 80 or 443, this is the
+  only choice.
+
+Then open `https://swapnym.corp.example/` and create the first account.
 
 ### Accounts
 
@@ -114,10 +133,10 @@ nothing changes: there the address with the token opens the page.
 
 ### By hand, on any Linux with systemd
 
-`install.sh` installs exactly the two files in [examples/](examples): the
+`install.sh` installs exactly two of the files in [examples/](examples): the
 systemd service and the nginx site. To set it up yourself, for example with
 your own nginx configuration, Python 3.8 or newer and nginx are all you need.
-In the clone, replace `swapnym.corp.example` by the name of your server:
+In the clone, replace `swapnym.corp.example` by the name the users open:
 
 ```bash
 # program and user
@@ -142,18 +161,28 @@ and the certificates in `/etc/ssl`; the file says where to change that. A
 different proxy works as well, as long as it passes on the host name
 unchanged and sends nothing but `https://` to the users.
 
-### From another computer
+### Behind Apache
 
-`deploy.sh` does the same over ssh: it uploads your copy, runs `install.sh`
-on the server and offers the account commands.
+If Apache already serves other sites on the server, set up SwapNym without
+nginx and put [examples/apache.conf](examples/apache.conf) in front
+(certificate and key: as for nginx):
 
 ```bash
-cp .deploy.env.example .deploy.env     # ssh host and name of the server
-./scripts/deploy.sh --setup            # first time
-./scripts/deploy.sh                    # update
-./scripts/deploy.sh --password anna    # new password (creates the account)
-./scripts/deploy.sh --users            # list the accounts
-./scripts/deploy.sh --delete-user anna # delete an account with all its names
+sudo ./scripts/install.sh swapnym.corp.example --no-nginx
+
+# RHEL, Rocky, Alma
+sudo dnf install mod_ssl
+sudo cp examples/apache.conf /etc/httpd/conf.d/swapnym.conf
+sudo sed -i 's/swapnym.example.lan/swapnym.corp.example/' /etc/httpd/conf.d/swapnym.conf
+sudo setsebool -P httpd_can_network_connect on     # only with SELinux
+sudo apachectl configtest && sudo systemctl reload httpd
+
+# Debian, Ubuntu: certificates in /etc/ssl, see the file
+sudo a2enmod ssl proxy proxy_http
+sudo cp examples/apache.conf /etc/apache2/sites-available/swapnym.conf
+sudo sed -i 's/swapnym.example.lan/swapnym.corp.example/' /etc/apache2/sites-available/swapnym.conf
+sudo a2ensite swapnym
+sudo apachectl configtest && sudo systemctl reload apache2
 ```
 
 ## Using SwapNym
@@ -269,7 +298,7 @@ Every dot is a passed test. At the end it says how many ran, and the last
 line must be `OK`:
 
 ```
-Ran 77 tests in 13.8s
+Ran 82 tests in 15.4s
 
 OK
 ```
@@ -292,10 +321,10 @@ it with the output.
 | LastUse | Masking, restoring and importing set the day of last use; files of older versions are taken over. |
 | Files | The file is readable only by you, deleted names are really gone from it, the command line works, a place inside a git repository is refused. |
 | **test_sn_web.py** | |
-| Web, BehindProxy | Listens on 127.0.0.1 only. Without the token, from other web pages or with a wrong host name, access is refused. The API works, also behind an https proxy. |
+| Web, BehindProxy | Listens on 127.0.0.1 only. Without the token, from other web pages or with a wrong host name, access is refused; the browser is told which address works. The API works, also behind an https proxy. |
 | Users | Sign-in and own names per user. Wrong or weak input is refused; after five wrong passwords even the right one has to wait. New password by the administrator, deleting an account removes everything, account numbers are never reused. |
-| Examples | The nginx and systemd examples fit together, and `install.sh` installs exactly them. |
-| NoOutsideContact | The program contains no code that connects to other machines, and the page loads nothing from the internet. |
+| Examples | The nginx, Apache and systemd examples fit together, and `install.sh` installs exactly them. |
+| NoOutsideContact | The program contains no code that connects to other machines, and the page loads nothing from the internet. The page knows the size limit of the server. |
 
 ## License
 

@@ -1,5 +1,5 @@
-# systemd service for SwapNym on a server, with nginx in front
-# (examples/nginx.conf). scripts/deploy.sh installs exactly this file.
+# systemd service for SwapNym on a server, with nginx or Apache in front
+# (examples/nginx.conf, apache.conf). scripts/install.sh installs exactly this file.
 #
 # Expects the program in /opt/swapnym and a system user swapnym; the names are
 # kept in /var/lib/swapnym. By hand (replace swapnym.example.lan by the name

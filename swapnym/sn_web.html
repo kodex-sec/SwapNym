@@ -530,6 +530,7 @@ const L = {
   failed: "That did not work"
 };
 const $ = id => document.getElementById(id);
+const MAX_BODY = 20 * 1024 * 1024;                   // as in sn_web.py
 const KINDS = ["host", "domain", "org", "user", "group", "word", "net"];
 const OWN = KINDS.filter(k => k !== "net");
 let last = {}, names = [], timer, own = null, kindSet = false, opening = false, pressed = false, me = null;
@@ -552,8 +553,14 @@ function say(text, err) {
 // quiet: the caller shows the error itself (the message is behind an open dialog)
 async function api(name, data, quiet) {
   let r, j;
+  const body = JSON.stringify(data || {});
+  // checked here: behind nginx or Apache, too large would end as an error page of the proxy
+  if (body.length > MAX_BODY / 3 && new TextEncoder().encode(body).length > MAX_BODY) {
+    if (!quiet) say(L.e.too_large, true);
+    throw new Error(L.e.too_large);
+  }
   try {
-    r = await fetch("/api/" + name, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data || {})});
+    r = await fetch("/api/" + name, {method: "POST", headers: {"Content-Type": "application/json"}, body});
     j = await r.json();
   } catch (e) { if (!quiet) say(L.e.offline, true); throw new Error(L.e.offline); }
   if (r.status === 401 && j.error === "login") { showLogin(); throw new Error(L.e.login); }   // session ended

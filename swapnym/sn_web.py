@@ -152,7 +152,10 @@ def handler_for(store, token, port, version, url="", accounts=None):
             if u.path != "/":
                 return self._error(404, "not_found")
             if not self._host_ok():
-                return self._error(403, "denied")
+                # Someone in the browser with another name or the IP address: say
+                # which address works. The name is in the certificate anyway.
+                where = "https://%s/" % public if public else "the address that SwapNym printed at the start"
+                return self._send(403, "SwapNym does not answer to this address. Open %s\n" % where, "text/plain")
             if not accounts:                            # with accounts the page asks for a sign-in
                 given = (urllib.parse.parse_qs(u.query).get("token") or [""])[0]
                 if given and hmac.compare_digest(given.encode(), token.encode()):

@@ -60,6 +60,13 @@ class Web(unittest.TestCase):
         self.assertNotIn(self.token, body)
         self.assertIn("default-src 'none'", r.getheader("Content-Security-Policy"))
 
+    def test_wrong_name_in_the_browser(self):
+        # another name or the IP address: refused, with a hint which address works
+        code, body, r = self.req("GET", "/", Host="10.0.0.5", Cookie=self.cookie)
+        self.assertEqual((code, r.getheader("Content-Type")), (403, "text/plain; charset=utf-8"))
+        self.assertIn("does not answer to this address", body)
+        self.assertNotIn(self.token, body)
+
     def test_foreign_pages_are_refused(self):
         self.assertEqual(self.api("names", {}, Cookie="x=1")[0], 403)
         self.assertEqual(self.api("names", {}, Host="evil.example")[0], 403)
@@ -127,6 +134,10 @@ class BehindProxy(Web):
         self.assertEqual(self.api("names", {}, Host="names.example.lan", Origin="https://names.example.lan")[0], 200)
         self.assertEqual(self.api("names", {}, Host="names.example.lan", Origin="http://names.example.lan")[0], 403)
         self.assertEqual(self.api("names", {}, Host="names.example.lan", Cookie="")[0], 403)
+
+    def test_wrong_name_names_the_right_one(self):
+        code, body, _ = self.req("GET", "/", Host="srv1.example.lan")
+        self.assertEqual((code, body), (403, "SwapNym does not answer to this address. Open https://names.example.lan/\n"))
 
     def test_url_and_token_file(self):
         for bad in ("http://names.example.lan", "names.example.lan", "https://names.example.lan/x"):
@@ -271,7 +282,7 @@ class Users(unittest.TestCase):
 
 
 class Examples(unittest.TestCase):
-    """examples/: what deploy.sh installs and what the README shows."""
+    """examples/: what install.sh installs and what the README shows."""
 
     def read(self, *path):
         with open(os.path.join(SRC, "..", *path), encoding="utf-8") as f:
@@ -288,14 +299,23 @@ class Examples(unittest.TestCase):
         size = int(re.search(r"client_max_body_size (\d+)m;", nginx).group(1))
         self.assertGreater(size * 1024 * 1024, sn_web.MAX_BODY)
 
+    def test_apache_fits_too(self):
+        apache, unit = self.read("examples", "apache.conf"), self.read("examples", "swapnym.service")
+        port = re.search(r"--port (\d+)", unit).group(1)
+        self.assertIn("ProxyPass / http://127.0.0.1:%s/ " % port, apache)
+        self.assertIn("ProxyPassReverse / http://127.0.0.1:%s/" % port, apache)
+        self.assertIn("ProxyPreserveHost On", apache)                  # SwapNym checks the name
+        self.assertEqual(re.findall(r"ServerName (\S+)", apache), ["swapnym.example.lan"] * 2)
+        self.assertGreater(int(re.search(r"LimitRequestBody (\d+)", apache).group(1)), sn_web.MAX_BODY)
+        self.assertIn("CustomLog /dev/null", apache)
+
     def test_install_uses_them(self):
-        install, deploy = self.read("scripts", "install.sh"), self.read("scripts", "deploy.sh")
+        install = self.read("scripts", "install.sh")
         self.assertIn('"$APP/examples/swapnym.service" > "$UNIT"', install)
         self.assertIn('"$APP/examples/nginx.conf" > "$VHOST"', install)
-        # install.sh copies what the service needs; deploy.sh uploads that and install.sh itself
+        # install.sh copies what the service needs
         for part in ("swapnym", "demo", "examples", "LICENSE", "README.md"):
             self.assertIn('"$SRC/%s"' % part, install)
-        self.assertRegex(deploy, r"-czf \"\$PACKAGE\" swapnym demo examples scripts/install\.sh LICENSE README\.md")
 
 
 class NoOutsideContact(unittest.TestCase):
@@ -308,6 +328,11 @@ class NoOutsideContact(unittest.TestCase):
                 names = [a.name for a in n.names] if isinstance(n, ast.Import) else \
                     [n.module] if isinstance(n, ast.ImportFrom) else []
                 self.assertFalse(bad & set(names), path)
+
+    def test_page_knows_the_size_limit(self):
+        with open(os.path.join(SRC, "sn_web.html"), encoding="utf-8") as f:
+            page = f.read()
+        self.assertIn("const MAX_BODY = %d * 1024 * 1024;" % (sn_web.MAX_BODY // 1024 // 1024), page)
 
     def test_page_loads_nothing(self):
         with open(os.path.join(SRC, "sn_web.html"), encoding="utf-8") as f:
