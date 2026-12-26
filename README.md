@@ -20,105 +20,49 @@ third-party packages.
 
 ![An answer with pseudonyms on the left, the same answer with the real names on the right](docs/restore.png)
 
-## Quick start
+## Installation
 
-Python 3.8 or newer is all it needs; there is nothing to install.
+SwapNym runs on your own computer, just for you, or on a server, where
+several people sign in. Either way it is one small program for Python 3.8 or
+newer and needs no other packages, but Python itself has to be there:
+
+| System | Python |
+|---|---|
+| Windows | Not included: install **Python** from the Microsoft Store (by the Python Software Foundation; typing `python` in a terminal opens the page) or from [python.org](https://www.python.org/downloads/) |
+| macOS | Comes with the command line tools; if they are missing, macOS offers to install them the first time `python3` is called |
+| Linux | Usually installed; otherwise `sudo apt install python3` or `sudo dnf install python3` |
+
+Get SwapNym with git:
 
 ```bash
 git clone https://github.com/kodex-sec/SwapNym.git
 cd SwapNym
-./swapnym/swapnym.py --demo     # invented names, nothing is saved
-./swapnym/swapnym.py            # your own names
 ```
 
-On Windows: `py swapnym\swapnym.py`. The page opens in the browser. Under **Rules**, first
-import your inventory and add your company name. SwapNym replaces known names
-reliably; everything else it has to guess.
+or without git: on GitHub **Code → Download ZIP**, then unpack the file (the
+folder is called `SwapNym-main`).
 
-Without the browser:
+## On your computer
+
+In the SwapNym folder, on macOS and Linux:
 
 ```bash
-ansible-inventory -i hosts.yml --list | ./swapnym/swapnym.py import
-./swapnym/swapnym.py mask < app.log > for-the-ai.txt
-./swapnym/swapnym.py restore < answer.txt
+python3 swapnym/swapnym.py --demo     # invented names, nothing is saved
+python3 swapnym/swapnym.py            # your own names
 ```
 
-`mask` prints names that you should check to stderr.
+On Windows, in a command prompt or PowerShell (if `py` is not found, type
+`python` instead):
 
-## What is replaced
+```powershell
+py swapnym\swapnym.py --demo
+py swapnym\swapnym.py
+```
 
-| Kind | Example | Becomes | Found by |
-|---|---|---|---|
-| Host | `graz-db1`, `GRAZ-DB1`, `/dev/mapper/graz--db1--vg` | `srv-003` | inventory, list, internal domains |
-| Domain | `corp.acme.example` | `dom-01.example` | inventory, list, `.local`, `.lan`, `.internal`, ... |
-| Company | `AcmeRootCA.pem` | `Org001coRootCA.pem` | list, also inside other words |
-| User, group, other | `j.huber` | `user-001` | list, `ansible_user` |
-| IPv4 | `10.20.31.21` | `198.18.2.21` | automatic |
-| IPv6, MAC, e-mail | `ops@acme.example` | `mail-001@mail.example` | automatic |
-| Password, token, key | `password=...` | `[REDACTED-SECRET]` | automatic, **cannot be restored** |
-
-IPv4 addresses keep the last octet, so hosts of a /24 network stay neighbours
-and the AI can still reason about gateways and ranges.
-
-Names that look internal but are unknown are listed under **Please check**.
-One click replaces or ignores them, and SwapNym remembers it.
-
-How SwapNym finds the values, rule by rule: [docs/how-it-works.md](docs/how-it-works.md).
-
-To choose a pseudonym yourself, double-click a name in the original text, for
-example `srv1`, or select it with the mouse (`intern.acme.example`), and enter
-`web-a`. It is stored and restored like the others.
-It must not contain a real name SwapNym knows nor look like an automatic one
-(`srv-007`). Choose one that does not otherwise appear in your texts: on the way
-back, every `web-a` becomes `srv1`.
-
-![The dialog for an own pseudonym: real value linz-backup7, pseudonym backup-a, kind Host](docs/pseudonym.png)
-
-Under **Rules** you see every name with its pseudonym, where it came from
-(learned from a text, imported, by hand) and when it was last used: the last
-day it was replaced in a text, restored, or imported again. Search for a
-value, choose a kind or **Not used for** 30 days to a year, tick the entries
-and delete them together: the box in the header ticks all entries shown,
-Shift-click ticks a range. A deleted name is no longer replaced unless
-SwapNym recognizes it again by itself, then with a new pseudonym; texts with
-the old one can no longer be restored.
-
-![Rules: the entries not used for 90 days, oldest first, all four ticked, Delete in the bar above](docs/rules.png)
-
-## Limits
-
-This is pseudonymization, not anonymization, and it is no guarantee.
-**Read the masked text before you send it.**
-
-- An unknown name without a digit (`bigben`) is only noticed in typical
-  places such as a syslog header or a shell prompt.
-- Generic host names such as `www`, `mail` or `backup`, learned from a text,
-  are replaced only in front of their domain (`www.corp.local`), not in
-  `www-data`. A name you add yourself is replaced everywhere.
-- Passwords are found by their context (`password=`, URLs, some command line
-  options, known token formats). A password alone on a line is not
-  recognized. Encoded data (Base64) is not looked into.
-- The structure of a text can give something away even without names.
-- Networks larger than /24 and IPv6 subnets do not keep their structure.
-- Mixed upper and lower case inside a host name is not kept.
-- Whether a masked text may go to an AI is decided by the rules of your
-  company, not by this program.
-
-## Where the names are stored
-
-One SQLite file, readable only by you and not encrypted. Keep it on an
-encrypted disk.
-
-| System | File |
-|---|---|
-| macOS | `~/Library/Application Support/SwapNym/swapnym.db` |
-| Linux | `~/.local/share/swapnym/swapnym.db` |
-| Windows | `%APPDATA%\SwapNym\swapnym.db` |
-
-`--db FILE` or `SWAPNYM_DB` choose another one; a place inside a git
-repository is refused. Pasted texts and recognized secrets are never stored.
-For every name the file keeps the day it was added and last used, not the
-time: it does not tell when exactly a text was masked.
+The page opens in the browser. There is no sign-in on your own computer: the
+address contains a key (token) that is new at every start, so other users of the
+computer cannot open the page. If the browser was closed, open the address
+shown in the terminal again. Stop SwapNym with Ctrl+C.
 
 ## On a server
 
@@ -212,11 +156,146 @@ cp .deploy.env.example .deploy.env     # ssh host and name of the server
 ./scripts/deploy.sh --delete-user anna # delete an account with all its names
 ```
 
-## Tests
+## Using SwapNym
+
+Under **Rules**, first import your inventory and add your company name.
+SwapNym replaces known names reliably; everything else it has to guess. Then
+paste a text under **Mask**, read the result and copy it; paste the answer
+under **Restore**.
+
+To choose a pseudonym yourself, double-click a name in the original text, for
+example `srv1`, or select it with the mouse (`intern.acme.example`), and enter
+`web-a`. It is stored and restored like the others.
+It must not contain a real name SwapNym knows nor look like an automatic one
+(`srv-007`). Choose one that does not otherwise appear in your texts: on the way
+back, every `web-a` becomes `srv1`.
+
+![The dialog for an own pseudonym: real value linz-backup7, pseudonym backup-a, kind Host](docs/pseudonym.png)
+
+Under **Rules** you see every name with its pseudonym, where it came from
+(learned from a text, imported, by hand) and when it was last used: the last
+day it was replaced in a text, restored, or imported again. Search for a
+value, choose a kind or **Not used for** 30 days to a year, tick the entries
+and delete them together: the box in the header ticks all entries shown,
+Shift-click ticks a range. A deleted name is no longer replaced unless
+SwapNym recognizes it again by itself, then with a new pseudonym; texts with
+the old one can no longer be restored.
+
+![Rules: the entries not used for 90 days, oldest first, all four ticked, Delete in the bar above](docs/rules.png)
+
+### Command line
+
+Importing, masking and restoring also work without the browser:
 
 ```bash
-python3 -m unittest discover -s test
+ansible-inventory -i hosts.yml --list | python3 swapnym/swapnym.py import
+python3 swapnym/swapnym.py mask < app.log > for-the-ai.txt
+python3 swapnym/swapnym.py restore < answer.txt
 ```
+
+`mask` prints names that you should check to stderr.
+
+## What is replaced
+
+| Kind | Example | Becomes | Found by |
+|---|---|---|---|
+| Host | `graz-db1`, `GRAZ-DB1`, `/dev/mapper/graz--db1--vg` | `srv-003` | inventory, list, internal domains |
+| Domain | `corp.acme.example` | `dom-01.example` | inventory, list, `.local`, `.lan`, `.internal`, ... |
+| Company | `AcmeRootCA.pem` | `Org001coRootCA.pem` | list, also inside other words |
+| User, group, other | `j.huber` | `user-001` | list, `ansible_user` |
+| IPv4 | `10.20.31.21` | `198.18.2.21` | automatic |
+| IPv6, MAC, e-mail | `ops@acme.example` | `mail-001@mail.example` | automatic |
+| Password, token, key | `password=...` | `[REDACTED-SECRET]` | automatic, **cannot be restored** |
+
+IPv4 addresses keep the last octet, so hosts of a /24 network stay neighbours
+and the AI can still reason about gateways and ranges.
+
+Names that look internal but are unknown are listed under **Please check**.
+One click replaces or ignores them, and SwapNym remembers it.
+
+How SwapNym finds the values, rule by rule: [docs/how-it-works.md](docs/how-it-works.md).
+
+## Limits
+
+This is pseudonymization, not anonymization, and it is no guarantee.
+**Read the masked text before you send it.**
+
+- An unknown name without a digit (`bigben`) is only noticed in typical
+  places such as a syslog header or a shell prompt.
+- Generic host names such as `www`, `mail` or `backup`, learned from a text,
+  are replaced only in front of their domain (`www.corp.local`), not in
+  `www-data`. A name you add yourself is replaced everywhere.
+- Passwords are found by their context (`password=`, URLs, some command line
+  options, known token formats). A password alone on a line is not
+  recognized. Encoded data (Base64) is not looked into.
+- The structure of a text can give something away even without names.
+- Networks larger than /24 and IPv6 subnets do not keep their structure.
+- Mixed upper and lower case inside a host name is not kept.
+- Whether a masked text may go to an AI is decided by the rules of your
+  company, not by this program.
+
+## Where the names are stored
+
+One SQLite file, readable only by you and not encrypted. Keep it on an
+encrypted disk.
+
+| System | File |
+|---|---|
+| macOS | `~/Library/Application Support/SwapNym/swapnym.db` |
+| Linux | `~/.local/share/swapnym/swapnym.db` |
+| Windows | `%APPDATA%\SwapNym\swapnym.db` |
+
+`--db FILE` or `SWAPNYM_DB` choose another one; a place inside a git
+repository is refused. Pasted texts and recognized secrets are never stored.
+For every name the file keeps the day it was added and last used, not the
+time: it does not tell when exactly a text was masked.
+
+## Tests
+
+The tests check that SwapNym finds and replaces what it should, finds its way
+back, and keeps others out. Run them in the clone, in the folder with
+`README.md` and `test/` (the installed copy in `/opt/swapnym` has no tests):
+
+```bash
+python3 -m unittest discover -s test        # -v lists every test by name
+```
+
+They take about 15 seconds and use only invented names, in memory or in
+temporary folders: your stored names are never read or changed, and nothing
+goes to the network. The web tests start SwapNym on 127.0.0.1 with a free
+port.
+
+Every dot is a passed test. At the end it says how many ran, and the last
+line must be `OK`:
+
+```
+Ran 77 tests in 13.8s
+
+OK
+```
+
+`F` (wrong result) or `E` (error) instead of a dot marks a failed test; its
+name and what went wrong are printed above the summary, ending with
+`FAILED (failures=1)`. Do not rely on that part of SwapNym, and please report
+it with the output.
+
+| Group | What it checks |
+|---|---|
+| **test_sn_engine.py** | |
+| Names | The same value always gets the same pseudonym. The longest name wins, word borders hold, upper case, `_` and LVM names (`graz--db1--vg`) are found, a company name also inside other words. Pseudonyms already in the input are reported, numbers are never given out twice. |
+| OwnPseudonyms | Own pseudonyms are stored and restored; refused when taken, when they look automatic or contain a real name. |
+| Addresses | IPv4 keeps the /24 network and the last octet, also in cloud names (`ip-10-20-30-11`). IPv6, MAC and e-mail. Harmless values such as `127.0.0.1`, `255.255.255.0` or kernel versions stay. |
+| Secrets | Passwords, tokens, keys and certificates in many notations are removed and never stored. No false alarm on `Failed password for root` or `{{ vault_pw }}`. |
+| Suggestions | Unknown internal names are offered, technical words (`sha256`, `eth0`) are not, ignored names stay quiet. |
+| Inventory | Import from Ansible YAML, INI, JSON and plain lists, also twice. |
+| RoundTrip | 5000 random texts: masking and restoring gives back exactly the original. |
+| LastUse | Masking, restoring and importing set the day of last use; files of older versions are taken over. |
+| Files | The file is readable only by you, deleted names are really gone from it, the command line works, a place inside a git repository is refused. |
+| **test_sn_web.py** | |
+| Web, BehindProxy | Listens on 127.0.0.1 only. Without the token, from other web pages or with a wrong host name, access is refused. The API works, also behind an https proxy. |
+| Users | Sign-in and own names per user. Wrong or weak input is refused; after five wrong passwords even the right one has to wait. New password by the administrator, deleting an account removes everything, account numbers are never reused. |
+| Examples | The nginx and systemd examples fit together, and `install.sh` installs exactly them. |
+| NoOutsideContact | The program contains no code that connects to other machines, and the page loads nothing from the internet. |
 
 ## License
 
