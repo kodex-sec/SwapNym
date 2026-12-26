@@ -177,6 +177,7 @@ class _Spans:
         self.text = text
         self.taken = bytearray(len(text))
         self.items = []
+        self.used = set()                               # ids of the stored rows that were applied
 
     def add(self, start, end, kind, new):
         if start >= end or any(self.taken[start:end]):
@@ -444,7 +445,10 @@ def _known_pass(text, spans, rows):
     added = 0
     for start, neg_end, raw, row in sorted(hits, key=lambda h: (h[0] + h[1], h[0])):
         new = row["fake"] if row["kind"] == "net" else _case(raw, row["real"], row["fake"])
-        added += spans.add(start, -neg_end, row["kind"], new)
+        if spans.add(start, -neg_end, row["kind"], new):
+            added += 1
+            if "id" in row:
+                spans.used.add(row["id"])
     return added
 
 
@@ -556,6 +560,7 @@ def mask(text, store):
     _secrets(text, spans)
     _addresses(text, spans, store)
     _known(text, spans, store.rows())
+    store.touch(spans.used)                             # addresses: store.add did it
     segments = spans.segments()
     counts = {}
     for s in segments:
@@ -577,7 +582,9 @@ def restore(text, store):
             new = row["real"].replace(".", "-") if "-" in raw else row["real"]
         else:
             new = _uncase(raw, row["real"])
-        spans.add(m.start(), m.end(), row["kind"], new)
+        if spans.add(m.start(), m.end(), row["kind"], new):
+            spans.used.add(row["id"])
+    store.touch(spans.used)
     segments = spans.segments()
     return {"text": "".join(s["t"] for s in segments), "segments": segments,
             "count": len(spans.items), "redacted": text.count("[REDACTED-")}

@@ -31,7 +31,7 @@ cd SwapNym
 ./swapnym/swapnym.py            # your own names
 ```
 
-On Windows: `py swapnym\swapnym.py`. The page opens in the browser. Under **Settings**, first
+On Windows: `py swapnym\swapnym.py`. The page opens in the browser. Under **Rules**, first
 import your inventory and add your company name. SwapNym replaces known names
 reliably; everything else it has to guess.
 
@@ -72,6 +72,17 @@ back, every `web-a` becomes `srv1`.
 
 ![The dialog for an own pseudonym: real value linz-backup7, pseudonym backup-a, kind Host](docs/pseudonym.png)
 
+Under **Rules** you see every name with its pseudonym, where it came from
+(learned from a text, imported, by hand) and when it was last used: the last
+day it was replaced in a text, restored, or imported again. Search for a
+value, choose a kind or **Not used for** 30 days to a year, tick the entries
+and delete them together: the box in the header ticks all entries shown,
+Shift-click ticks a range. A deleted name is no longer replaced unless
+SwapNym recognizes it again by itself, then with a new pseudonym; texts with
+the old one can no longer be restored.
+
+![Rules: the entries not used for 90 days, oldest first, all four ticked, Delete in the bar above](docs/rules.png)
+
 ## Limits
 
 This is pseudonymization, not anonymization, and it is no guarantee.
@@ -104,6 +115,8 @@ encrypted disk.
 
 `--db FILE` or `SWAPNYM_DB` choose another one; a place inside a git
 repository is refused. Pasted texts and recognized secrets are never stored.
+For every name the file keeps the day it was added and last used, not the
+time: it does not tell when exactly a text was masked.
 
 ## On a server
 

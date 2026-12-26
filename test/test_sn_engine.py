@@ -313,6 +313,73 @@ class RoundTrip(Base):
                 self.assertNotIn(g, out.lower(), t)
 
 
+class LastUse(Base):
+    """The day a name was last replaced or restored, to find old entries."""
+
+    def age(self, **days):
+        # every row 200 days old, or what is given
+        for real, d in dict({r["real"]: 200 for r in self.s.rows()}, **days).items():
+            self.s.db.execute("UPDATE mapping SET used = ? WHERE real = ?", (sn_store.today() - d * sn_store.DAY, real))
+        self.s.db.commit()
+
+    def used(self):
+        return {r["real"]: (sn_store.today() - r["used"]) // sn_store.DAY for r in self.s.rows()}
+
+    def test_new_names_count_as_used_today(self):
+        self.s.add("host", "graz-db1")
+        r = self.s.rows()[0]
+        self.assertEqual((r["used"], r["created"]), (sn_store.today(), sn_store.today()))
+        self.assertEqual(r["used"] % sn_store.DAY, 0)                   # the day only
+
+    def test_mask_and_restore_mark_what_they_used(self):
+        for v in ("graz-db1", "linz-db2", "vienna-web1"):
+            self.s.add("host", v)
+        self.s.add("org", "acme")
+        self.mask("10.20.30.11 ops@acme.example")                       # learned today
+        self.age()
+        out = self.mask("ssh graz-db1 ACME")
+        self.assertEqual(self.used(), {"graz-db1": 0, "linz-db2": 200, "vienna-web1": 200, "acme": 0,
+                                       "10.20.30": 200, "ops@acme.example": 200})
+        self.age()
+        self.mask("from 10.20.30.12 to ops@acme.example")               # addresses: found again
+        self.back(out.replace("ssh", "on") + " and " + sn_engine.mask("vienna-web1", self.s)["text"])
+        self.assertEqual(self.used(), {"graz-db1": 0, "linz-db2": 200, "vienna-web1": 0, "acme": 0,
+                                       "10.20.30": 0, "ops@acme.example": 0})
+
+    def test_restore_alone_marks(self):
+        fake = self.s.add("host", "graz-db1")[0]
+        self.age()
+        self.back("on " + fake)
+        self.assertEqual(self.used(), {"graz-db1": 0})
+
+    def test_import_and_own_pseudonym_mark(self):
+        self.s.add("host", "graz-db1")
+        self.s.add("host", "linz-db2")
+        self.age()
+        sn_inventory.load("graz-db1\n", self.s)
+        sn_engine.set_pseudonym(self.s, "host", "linz-db2", "db-b")
+        self.assertEqual(self.used(), {"graz-db1": 0, "linz-db2": 0})
+
+    def test_file_of_an_older_version(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "s.db")
+            db = sqlite3.connect(p)
+            db.executescript("""
+                CREATE TABLE mapping (id INTEGER PRIMARY KEY, kind TEXT NOT NULL, real TEXT NOT NULL,
+                    key TEXT NOT NULL UNIQUE, fake TEXT NOT NULL UNIQUE, source TEXT NOT NULL,
+                    fqdn_only INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
+                INSERT INTO mapping VALUES (1, 'host', 'graz-db1', 'graz-db1', 'srv-001', 'import', 0, 1600000000);
+            """)
+            db.commit()
+            db.close()
+            s = sn_store.Store(p)
+            self.addCleanup(s.close)
+            r = s.rows()[0]
+            # starts with today, or everything would look unused at once
+            self.assertEqual((r["used"], r["created"]), (sn_store.today(), 1600000000))
+            self.assertEqual(sn_engine.mask("graz-db1", s)["text"], "srv-001")
+
+
 class Files(unittest.TestCase):
     def test_permissions_and_persistence(self):
         with tempfile.TemporaryDirectory() as d:

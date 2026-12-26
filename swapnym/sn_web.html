@@ -106,7 +106,7 @@ button.bad { border-color: transparent; background: var(--err); color: #fff; fon
 button.bad:hover { filter: brightness(1.1); }
 button.bad-ghost { border-color: color-mix(in srgb, var(--err) 45%, transparent); background: none; color: var(--err); font-weight: 600; }
 button.bad-ghost:hover { border-color: var(--err); background: color-mix(in srgb, var(--err) 10%, transparent); }
-.box.account { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 22px; }
+.box.account { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
 .box.account div { flex: 1 1 320px; }
 .box.account p { margin-bottom: 0; }
 .logo.alarm { background: var(--err); box-shadow: 0 8px 20px -8px var(--err); font-weight: 800; }
@@ -114,9 +114,9 @@ button.bad-ghost:hover { border-color: var(--err); background: color-mix(in srgb
 nav button { gap: 8px; padding: 6px 14px 6px 10px; border: 0; background: none; color: var(--muted); font-weight: 550; }
 nav button:hover { color: var(--text); }
 nav button[aria-selected=true] { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .14), 0 0 0 1px var(--line); }
-nav button:not(:has(.num, .gear)) { padding-left: 14px; }
-nav button .gear { width: 17px; height: 17px; }
-nav button[aria-selected=true] .gear { color: var(--accent); }
+nav button:not(:has(.num, .ico)) { padding-left: 14px; }
+nav button .ico { width: 17px; height: 17px; }
+nav button[aria-selected=true] .ico { color: var(--accent); }
 .section { margin: 0 0 4px; font-size: 16px; }
 .num { display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--line); color: var(--muted); font-size: 11px; font-weight: 750; }
 nav button[aria-selected=true] .num { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; }
@@ -217,14 +217,37 @@ mark.cut { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(
 @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
 .row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
 .row textarea { flex: 1 1 260px; width: auto; height: 76px; min-height: 76px; resize: vertical; }
-.find { display: flex; align-items: center; gap: 10px; }
+/* rules: search, kind, and what is ticked */
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.find { display: flex; flex: 1 1 280px; align-items: center; gap: 10px; }
 .find svg { width: 17px; height: 17px; color: var(--muted); }
-.find input { flex: 1 1 220px; }
+.find input { flex: 1; min-width: 0; }
+.selbar { display: flex; align-items: center; gap: 6px; margin-left: auto; padding: 3px 3px 3px 14px; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 999px; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); font-size: 13px; font-weight: 650; }
+.selbar b { margin-right: 4px; }
+.selbar button { border-radius: 999px; }
 .tablebox { max-height: 64vh; margin-top: 12px; overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
 table { width: 100%; border-collapse: separate; border-spacing: 0; }
 th, td { padding: 8px 14px; border-bottom: 1px solid var(--line); text-align: left; }
 th { position: sticky; top: 0; z-index: 1; background: var(--panel); color: var(--muted); font-size: 11.5px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+th.cb, td.cb { width: 1%; padding-right: 4px; }
+input[type=checkbox] { display: block; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+input[type=checkbox]:disabled { cursor: default; }
 tbody tr:hover td { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+tbody tr.sel td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+tbody tr.sel:hover td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+td.quiet { color: var(--muted); }
+td.src, td.when { color: var(--muted); font-size: 13px; white-space: nowrap; }
+td.when.old { color: var(--warn); }                 /* not used for a long time */
+th button.sorter { gap: 6px; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+th button.sorter:hover { color: var(--text); }
+th button.sorter::after { content: "↕"; opacity: .45; }
+th[aria-sort=ascending] button.sorter::after { content: "↑"; opacity: 1; color: var(--accent); }
+th[aria-sort=descending] button.sorter::after { content: "↓"; opacity: 1; color: var(--accent); }
+/* the dialog before deleting: which values */
+.rmlist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 30vh; margin: 14px 0; overflow: auto; }
+.rmlist code { padding: 2px 8px; border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 6px; background: var(--bg-2); font: 12.5px var(--mono); overflow-wrap: anywhere; }
+.rmlist span { align-self: center; color: var(--muted); font-size: 13px; }
 tr:last-child td { border-bottom: none; }
 td.m { font: 13px var(--mono); overflow-wrap: anywhere; }
 td.r { text-align: right; }
@@ -288,7 +311,8 @@ body.anon nav { visibility: hidden; }
   <nav role="tablist">
     <button role="tab" id="tab-mask" data-tab="mask"><span class="num">1</span><span data-t="tab_mask"></span></button>
     <button role="tab" id="tab-restore" data-tab="restore"><span class="num">2</span><span data-t="tab_restore"></span></button>
-    <button role="tab" id="tab-names" data-tab="names"><svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-t="tab_names"></span></button>
+    <button role="tab" id="tab-rules" data-tab="rules"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6h9M11 12h9M11 18h9"/><path d="M3.5 6l1.5 1.5L8 4.5M3.5 12l1.5 1.5L8 10.5M3.5 18l1.5 1.5L8 16.5"/></svg><span data-t="tab_rules"></span></button>
+    <button role="tab" id="tab-settings" data-tab="settings" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-t="tab_settings"></span></button>
   </nav>
   <span id="who" hidden><span class="avatar" id="who-av" aria-hidden="true"></span><span id="who-name"></span>
     <button id="logout" class="ghost small" data-t="logout"></button></span>
@@ -360,9 +384,9 @@ body.anon nav { visibility: hidden; }
     <p class="info" id="r-info" role="status"></p>
   </section>
 
-  <section id="p-names" role="tabpanel" aria-labelledby="tab-names" hidden>
-    <h2 class="section" data-t="names_title"></h2>
-    <p class="lead" data-t="lead_names"></p>
+  <section id="p-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
+    <h2 class="section" data-t="rules_title"></h2>
+    <p class="lead" id="rules-lead"></p>
     <div class="split">
       <div class="box"><h2 data-t="add_title"></h2><p data-t="add_text"></p>
         <div class="row"><textarea id="a-val" spellcheck="false" autocomplete="off"></textarea>
@@ -370,11 +394,23 @@ body.anon nav { visibility: hidden; }
       <div class="box"><h2 data-t="imp_title"></h2><p data-t="imp_text"></p>
         <button id="i-go" class="main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg><span data-t="imp_choose"></span></button><input type="file" id="i-file" hidden></div>
     </div>
-    <div class="box find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="text" id="n-find" autocomplete="off"><span id="n-count" class="path"></span></div>
-    <div class="tablebox"><table><thead><tr><th data-t="real"></th><th data-t="fake"></th><th data-t="kind"></th><th></th></tr></thead>
+    <div class="box tools">
+      <div class="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="text" id="n-find" autocomplete="off" spellcheck="false"></div>
+      <select id="n-kind"></select>
+      <select id="n-age"></select>
+      <span id="n-count" class="path"></span>
+      <span id="n-sel" class="selbar" role="status" hidden><b id="n-picked"></b>
+        <button id="n-none" class="ghost small" data-t="unpick"></button><button id="n-del" class="bad small" data-t="del_picked"></button></span>
+    </div>
+    <div class="tablebox"><table><thead><tr><th class="cb"><input type="checkbox" id="n-all"></th><th data-t="real"></th><th data-t="fake"></th><th data-t="kind"></th><th data-t="source"></th>
+        <th id="n-when" aria-sort="none"><button id="n-sort" class="sorter" type="button" data-t="used"></button></th><th></th></tr></thead>
       <tbody id="n-body"></tbody></table></div>
     <p class="path" id="n-path"></p>
-    <div id="acct" class="box account" hidden>
+  </section>
+
+  <section id="p-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+    <h2 class="section" data-t="tab_settings"></h2>
+    <div id="acct" class="box account">
       <div><h2 data-t="acct_title"></h2><p data-t="acct_text"></p></div>
       <button id="acct-del" class="bad-ghost" data-t="acct_delete"></button>
     </div>
@@ -417,15 +453,24 @@ body.anon nav { visibility: hidden; }
     <div class="btns"><button id="dd-no" class="ghost" data-t="cancel"></button><button id="dd-ok" class="bad" data-t="del_confirm"></button></div>
   </div>
 </dialog>
+<dialog id="d-rm" aria-labelledby="dr-title">
+  <div class="dlg-head"><span class="logo alarm" aria-hidden="true">!</span><h2 id="dr-title"></h2></div>
+  <div class="dlg-body">
+    <div id="dr-list" class="rmlist"></div>
+    <p class="note" data-t="rm_text"></p>
+    <p id="dr-err" class="err" role="alert" hidden></p>
+    <div class="btns"><button id="dr-no" class="ghost" data-t="cancel"></button><button id="dr-ok" class="bad"></button></div>
+  </div>
+</dialog>
 <div id="msg" role="alert" hidden></div>
 <script nonce="%NONCE%">
 "use strict";
 const L = {
-  tab_mask: "Mask", tab_restore: "Restore", tab_names: "Settings", names_title: "Names and pseudonyms",
+  tab_mask: "Mask", tab_restore: "Restore", tab_rules: "Rules", tab_settings: "Settings", rules_title: "Names and pseudonyms",
   lead_mask: "Paste a text: a log, a config, an e-mail or any other document. Real names are replaced by pseudonyms, the same value always by the same one. The text itself is not stored. Double-click or select a name on the left to choose its pseudonym yourself.",
   lead_restore: "Paste a text with pseudonyms, for example the answer you got back. The pseudonyms are turned back into the real values.",
-  lead_names: "All values SwapNym knows. They are kept on this computer only.",
-  lead_names_user: "Your names and pseudonyms. Other users do not see them, and you do not see theirs.",
+  lead_rules: "Every value SwapNym knows and the pseudonym that replaces it. They are kept on this computer only.",
+  lead_rules_user: "Your names and pseudonyms. Other users do not see them, and you do not see theirs.",
   login_title: "Sign in to SwapNym", login_text: "Every user has names and pseudonyms of their own.",
   user_name: "User name", password: "Password", login: "Sign in", signup: "Create account", logout: "Sign out",
   login_hint: "New here? Enter a name and a password of at least 8 characters, then Create account. Password forgotten: the administrator can set a new one, your names are kept.",
@@ -441,16 +486,30 @@ const L = {
   add_title: "Add names", add_text: "One per line, for example the company name, users or AD groups.", add: "Add",
   imp_title: "Import inventory", imp_text: "Output of ansible-inventory --list, an INI or YAML inventory, or a list with one name per line.", imp_choose: "Choose file",
   imported: (n, f) => n + " new of " + f + " names.", rejected: v => " Not usable: " + v,
-  real: "Real value", fake: "Pseudonym", kind: "Kind", find: "Search", del: "Delete", nonames: "No names yet. Import your inventory first.",
+  real: "Real value", fake: "Pseudonym", kind: "Kind", find: "Search real value or pseudonym", del: "Delete", nonames: "No names yet. Import your inventory first.",
+  nomatch: "Nothing matches the search.", all_kinds: n => "All kinds (" + n + ")",
+  source: "Source", src: {auto: "learned", import: "imported", manual: "by hand"},
+  src_t: {auto: "Found in a text", import: "From an imported inventory or list", manual: "Added or chosen by hand"},
+  used: "Last used", any_age: "Last used: any time", age: (label, n) => "Not used for " + label + " (" + n + ")",
+  ages: [[30, "30 days"], [90, "90 days"], [182, "6 months"], [365, "1 year"]],
+  today: "today", yesterday: "yesterday", ago: (n, unit) => n + " " + unit + (n === 1 ? "" : "s") + " ago",
+  used_t: (u, c) => "Last replaced or restored on " + u + ", added on " + c,
+  sort_t: {none: "Sort by last use, oldest first", ascending: "Oldest first. Click: newest first", descending: "Newest first. Click: order as stored"},
   count: (a, b) => a + " of " + b, path: "Stored in ",
-  sure: v => "Delete " + v + "? Older texts with this pseudonym can no longer be restored.",
+  pick: v => "Select " + v, pick_all: "Select all entries shown", picked: n => n + " selected",
+  unpick: "Clear selection", del_picked: "Delete…",
+  rm_title: n => n === 1 ? "Delete this entry?" : "Delete these " + n + " entries?", rm_ok: n => n === 1 ? "Delete" : "Delete " + n + " entries",
+  rm_more: n => "and " + n + " more",
+  rm_text: "SwapNym forgets these names: they are no longer replaced unless it recognizes them again by itself, then with a new pseudonym. Texts with the old pseudonyms can no longer be restored.",
+  rm_done: n => n === 1 ? "1 entry deleted." : n + " entries deleted.",
   own_title: "Own pseudonym", save: "Save", cancel: "Cancel",
   about: "About", close: "Close", about_project: "Project on GitHub", about_security: "Report a security problem", about_license: "License",
   about_tagline: "Swap real names for pseudonyms before a text is passed on, and put them back into the answer. No cloud service, no telemetry, no third-party packages.",
   fact_version: "Version", fact_license: "License", fact_deps: "Dependencies", fact_deps_v: "none, Python standard library",
   fact_mode: "Runs", fact_local: "on this computer", fact_server: "on a server, one account per user",
   tips: [["Ctrl ↵", " (⌘ ↵ on a Mac): mask or restore the text on the left."], ["Double-click or select", " a name on the left: choose its pseudonym yourself."],
-         ["Lock", " in the middle: both sides scroll together, line by line."], ["Wrap", " in the middle: wrap long lines or keep every line on one line."]],
+         ["Lock", " in the middle: both sides scroll together, line by line."], ["Wrap", " in the middle: wrap long lines or keep every line on one line."],
+         ["Shift-click", " a box under Rules: select all entries from the last one you ticked."]],
   wrap: "Wrap long lines", wrap_on: "Long lines are wrapped. Click to keep every line on one line and scroll sideways.",
   wrap_off: "Every line stays on one line. Click to wrap long lines.",
   lock: "Scroll both sides together", lock_on: "Both sides scroll together, line by line. Click to scroll them one by one.",
@@ -474,6 +533,11 @@ const $ = id => document.getElementById(id);
 const KINDS = ["host", "domain", "org", "user", "group", "word", "net"];
 const OWN = KINDS.filter(k => k !== "net");
 let last = {}, names = [], timer, own = null, kindSet = false, opening = false, pressed = false, me = null;
+// rules: the rows after search and kind, the ticked ids, the row of the last tick (Shift), the rows to delete
+let shown = [], picked = new Set(), anchor = -1, doomed = [];
+// the server's day (seconds, start of the day in UTC), and the order by last use
+let serverDay = 0, order = "none";
+const TABS = ["mask", "restore", "rules", "settings"], SHOW_MAX = 2000, DAY = 86400, OLD_DAYS = 90;
 
 function el(tag, text, cls) {
   const e = document.createElement(tag);
@@ -699,20 +763,105 @@ async function saveOwn() {
   say(L.own_saved(r.real, r.fake) + (r.old ? L.own_lost(r.old) : ""));
   await mask();
 }
+// ---- rules: search, one kind, last use; tick rows and delete them together
+const unused = n => Math.round((serverDay - n.used) / DAY);       // days since the last use
+function ago(days) {
+  if (days <= 0) return L.today;
+  if (days === 1) return L.yesterday;
+  if (days < 45) return L.ago(days, "day");
+  if (days < 365) return L.ago(Math.floor(days / 30.44), "month");
+  return L.ago(Math.floor(days / 365.25), "year");
+}
+const date = t => new Date(t * 1000).toLocaleDateString(undefined, {timeZone: "UTC", year: "numeric", month: "short", day: "numeric"});
+function option(value, text) { const o = el("option", text); o.value = value; return o; }
+function filters() {
+  const sel = $("n-kind"), keep = sel.value, count = {};
+  for (const n of names) count[n.kind] = (count[n.kind] || 0) + 1;
+  sel.replaceChildren(option("", L.all_kinds(names.length)),
+                      ...Object.keys(L.k).filter(k => count[k]).map(k => option(k, L.k[k] + " (" + count[k] + ")")));
+  sel.value = count[keep] ? keep : "";                // a kind without entries any more: all again
+  const age = $("n-age"), had = age.value;
+  age.replaceChildren(option("", L.any_age),
+                      ...L.ages.map(([d, label]) => option(d, L.age(label, names.filter(n => unused(n) >= d).length))));
+  age.value = had;
+}
 function drawNames() {
-  const q = $("n-find").value.trim().toLowerCase();
-  const hit = names.filter(n => !q || n.real.toLowerCase().includes(q) || n.fake.toLowerCase().includes(q));
-  $("n-count").textContent = L.count(hit.length, names.length);
-  $("n-body").replaceChildren(...hit.slice(0, 2000).map(n => {
-    const tr = el("tr"), td = el("td", undefined, "r"), tk = el("td"), b = el("button", L.del, "small ghost danger");
-    b.onclick = async () => { if (confirm(L.sure(n.real))) { await api("delete", {id: n.id}); await loadNames(); } };
-    td.append(b); tk.append(chip(n.kind, L.k[n.kind])); tr.append(el("td", n.real, "m"), el("td", n.fake, "m"), tk, td);
+  const q = $("n-find").value.trim().toLowerCase(), kind = $("n-kind").value, days = +$("n-age").value;
+  shown = names.filter(n => (!kind || n.kind === kind) && (!days || unused(n) >= days) &&
+                            (!q || n.real.toLowerCase().includes(q) || n.fake.toLowerCase().includes(q)));
+  if (order !== "none") {
+    const dir = order === "ascending" ? 1 : -1;
+    shown.sort((a, b) => dir * (a.used - b.used) || a.id - b.id);
+  }
+  $("n-when").setAttribute("aria-sort", order); $("n-sort").title = L.sort_t[order];
+  // only what can be seen stays ticked: a search never deletes hidden rows
+  const visible = new Set(shown.map(n => n.id));
+  for (const id of picked) if (!visible.has(id)) picked.delete(id);
+  anchor = -1;
+  $("n-count").textContent = L.count(shown.length, names.length);
+  $("n-body").replaceChildren(...shown.slice(0, SHOW_MAX).map((n, i) => {
+    const tr = el("tr"), tc = el("td", undefined, "cb"), box = el("input"), tk = el("td"), td = el("td", undefined, "r");
+    const b = el("button", L.del, "small ghost danger");
+    box.type = "checkbox"; box.setAttribute("aria-label", L.pick(n.real));
+    box.onclick = e => tick(i, box.checked, e.shiftKey);
+    b.onclick = () => askDelete([n]);
+    tr.dataset.id = n.id;
+    tc.append(box); tk.append(chip(n.kind, L.k[n.kind])); td.append(b);
+    const src = el("td", L.src[n.source] || n.source, "src"), when = el("td", ago(unused(n)), "when");
+    src.title = L.src_t[n.source] || "";
+    when.title = L.used_t(date(n.used), date(n.created));
+    when.classList.toggle("old", unused(n) >= OLD_DAYS);
+    tr.append(tc, el("td", n.real, "m"), el("td", n.fake, "m"), tk, src, when, td);
     return tr;
   }));
-  if (!names.length) { const tr = el("tr"), td = el("td", L.nonames); td.colSpan = 4; tr.append(td); $("n-body").append(tr); }
+  if (!shown.length) {
+    const tr = el("tr"), td = el("td", names.length ? L.nomatch : L.nonames, "quiet"); td.colSpan = 7; tr.append(td); $("n-body").append(tr);
+  }
+  drawPicked();
+}
+function drawPicked() {
+  const n = picked.size, all = $("n-all");
+  all.disabled = !shown.length;
+  all.checked = n > 0 && n === shown.length;
+  all.indeterminate = n > 0 && n < shown.length;
+  $("n-sel").hidden = !n;
+  $("n-picked").textContent = L.picked(n);
+  for (const tr of $("n-body").rows) {
+    if (!tr.dataset.id) continue;
+    const on = picked.has(+tr.dataset.id);
+    tr.classList.toggle("sel", on); tr.cells[0].firstChild.checked = on;
+  }
+}
+// Shift: every row from the last tick to this one gets the same state
+function tick(i, on, range) {
+  const [a, b] = range && anchor >= 0 ? [Math.min(anchor, i), Math.max(anchor, i)] : [i, i];
+  for (const n of shown.slice(a, b + 1)) on ? picked.add(n.id) : picked.delete(n.id);
+  anchor = i;
+  drawPicked();
+}
+function askDelete(rows) {
+  if (!rows.length) return;
+  doomed = rows;
+  const list = rows.slice(0, 12).map(n => { const c = el("code", n.real); c.dataset.k = n.kind; c.title = L.k[n.kind] + " → " + n.fake; return c; });
+  if (rows.length > 12) list.push(el("span", L.rm_more(rows.length - 12)));
+  $("dr-list").replaceChildren(...list);
+  $("dr-title").textContent = L.rm_title(rows.length);
+  $("dr-ok").textContent = L.rm_ok(rows.length);
+  $("dr-err").hidden = true;
+  $("d-rm").showModal(); $("dr-no").focus();        // Enter alone deletes nothing
+}
+async function doDelete() {
+  const ids = doomed.map(n => n.id);
+  let r;
+  try { r = await api("delete", {ids}, true); }
+  catch (e) { $("dr-err").textContent = e.message; $("dr-err").hidden = false; return; }
+  $("d-rm").close();
+  for (const id of ids) picked.delete(id);
+  say(L.rm_done(r.deleted));
+  await loadNames();
 }
 async function loadNames() {
-  const r = await api("names"); names = r.rows; $("n-path").textContent = L.path + r.path; drawNames();
+  const r = await api("names"); names = r.rows; serverDay = r.today; $("n-path").textContent = L.path + r.path; filters(); drawNames();
 }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); }
@@ -725,14 +874,15 @@ async function copy(text) {
 }
 // ---- sign-in (server with --users); with the token "me" answers at once
 function clearAll() {
-  last = {}; names = [];
+  last = {}; names = []; shown = []; doomed = []; picked.clear();
   for (const id of ["m-in", "r-in", "a-val", "n-find", "l-pass"]) $(id).value = "";
-  drawMask(); drawRestore();
+  order = "none"; $("n-age").value = "";
+  filters(); drawMask(); drawRestore(); drawNames();
 }
 function showLogin() {
-  for (const d of ["d-own", "d-del"]) if ($(d).open) $(d).close();
+  for (const d of ["d-own", "d-del", "d-rm"]) if ($(d).open) $(d).close();
   document.body.classList.add("anon");
-  for (const t of ["mask", "restore", "names"]) $("p-" + t).hidden = true;
+  for (const t of TABS) $("p-" + t).hidden = true;
   $("who").hidden = true; $("p-login").hidden = false;
   ($("l-name").value ? $("l-pass") : $("l-name")).focus();
 }
@@ -743,8 +893,8 @@ function signedIn(who) {
   $("p-login").hidden = $("l-err").hidden = true;
   $("who").hidden = !me.user;
   $("who-name").textContent = me.user || ""; $("who-av").textContent = (me.user || "?")[0].toUpperCase();
-  $("p-names").querySelector(".lead").textContent = me.users ? L.lead_names_user : L.lead_names;
-  $("acct").hidden = !me.users;
+  $("rules-lead").textContent = me.users ? L.lead_rules_user : L.lead_rules;
+  $("tab-settings").hidden = !me.users;              // with the token there is no account to manage
   tab("mask");
 }
 async function enter(how) {
@@ -760,16 +910,17 @@ async function start() {
   try { signedIn(await api("me")); } catch (e) { /* the sign-in or the error is shown */ }
 }
 function tab(name) {
-  for (const t of ["mask", "restore", "names"]) {
+  for (const t of TABS) {
     $("p-" + t).hidden = t !== name;
     $("tab-" + t).setAttribute("aria-selected", t === name);
   }
-  if (name === "names") loadNames();
-  else $(name[0] + "-in").focus();
+  if (name === "rules") loadNames();
+  else if (name !== "settings") $(name[0] + "-in").focus();
 }
 function texts() {
   for (const e of document.querySelectorAll("[data-t]")) e.textContent = L[e.dataset.t];
   $("n-find").placeholder = L.find; $("n-find").setAttribute("aria-label", L.find);
+  $("n-kind").setAttribute("aria-label", L.kind); $("n-age").setAttribute("aria-label", L.used); $("n-all").setAttribute("aria-label", L.pick_all); $("n-all").title = L.pick_all;
   $("a-val").setAttribute("aria-label", L.add_title); $("a-kind").setAttribute("aria-label", L.kind);
   $("m-out").dataset.empty = L.empty_mask; $("r-out").dataset.empty = L.empty_restore;
   kindSelect($("a-kind"), "org"); kindSelect($("d-kind"), "host", OWN); drawLock(); drawWrap();
@@ -805,6 +956,19 @@ $("m-clear").onclick = () => { $("m-in").value = ""; mask(); $("m-in").focus(); 
 $("r-clear").onclick = () => { $("r-in").value = ""; restore(); $("r-in").focus(); };
 $("m-copy").onclick = () => copy(last.mask.text); $("r-copy").onclick = () => copy(last.restore.text);
 $("n-find").oninput = drawNames;
+$("n-kind").onchange = drawNames;
+$("n-age").onchange = drawNames;
+$("n-sort").onclick = () => {                       // oldest first, newest first, as stored
+  order = {none: "ascending", ascending: "descending", descending: "none"}[order]; drawNames();
+};
+$("n-all").onchange = () => {                        // from partly ticked: all
+  if ($("n-all").checked) for (const n of shown) picked.add(n.id); else picked.clear();
+  anchor = -1; drawPicked();
+};
+$("n-none").onclick = () => { picked.clear(); anchor = -1; drawPicked(); };
+$("n-del").onclick = () => askDelete(shown.filter(n => picked.has(n.id)));
+$("dr-ok").onclick = doDelete;
+$("dr-no").onclick = () => $("d-rm").close();
 // Double click: the name under the mouse. Selection with the mouse: the
 // selected text. The mouse may be released outside of the field.
 $("m-in").onmousedown = e => { pressed = e.button === 0; };

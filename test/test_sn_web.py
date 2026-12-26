@@ -74,6 +74,8 @@ class Web(unittest.TestCase):
         self.assertEqual(self.api("restore", {"text": out["text"]})[1]["text"], "ssh graz-db1 <b>")
         self.assertEqual(self.api("add", {"kind": "host", "values": "ok1\nnot ok"})[0], 400)
         self.assertEqual(len(self.api("names", {})[1]["rows"]), 1)
+        r = self.api("names", {})[1]                    # the page counts days with the server's today
+        self.assertEqual((r["today"], r["rows"][0]["used"]), (sn_store.today(), sn_store.today()))
         self.assertEqual(self.api("add", {"kind": "secret", "values": "x"})[0], 400)
         self.assertEqual(self.api("nothing", {})[0], 404)
         self.assertEqual(self.req("POST", "/api/mask", "{", Cookie=self.cookie, Content_Type="application/json")[0], 400)
@@ -95,6 +97,19 @@ class Web(unittest.TestCase):
         self.assertEqual(self.api("pseudonym", {"kind": "host", "value": "srv2", "fake": "web-a"}),
                          (400, {"error": "fake_taken", "value": "web-a"}))
         self.assertEqual(self.api("pseudonym", {"kind": ["host"], "value": "srv2", "fake": "x1"})[0], 400)
+
+    def test_delete_several(self):
+        self.api("add", {"kind": "host", "values": "srv1\nsrv2\nsrv3"})
+        self.api("add", {"kind": "org", "values": "acme"})
+        rows = self.api("names", {})[1]["rows"]
+        hosts = [r["id"] for r in rows if r["kind"] == "host"]
+        # a row that is gone already is not counted
+        self.assertEqual(self.api("delete", {"ids": hosts + [9999]}), (200, {"deleted": 3}))
+        self.assertEqual([r["real"] for r in self.api("names", {})[1]["rows"]], ["acme"])
+        self.assertEqual(self.api("delete", {"ids": []}), (200, {"deleted": 0}))
+        for bad in ({}, {"ids": 1}, {"ids": ["1"]}, {"ids": [True]}, {"ids": [1.5]}):
+            self.assertEqual(self.api("delete", bad), (400, {"error": "bad_request"}), bad)
+        self.assertEqual(len(self.api("names", {})[1]["rows"]), 1)
 
 
 class BehindProxy(Web):

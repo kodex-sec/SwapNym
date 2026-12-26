@@ -46,7 +46,8 @@ def _api(store, name, data):
     if name == "restore":
         return sn_engine.restore(str(data.get("text", "")), store)
     if name == "names":
-        return {"rows": store.rows(), "path": store.path}
+        # today of the server: the page counts the days with it, not with its own clock
+        return {"rows": store.rows(), "path": store.path, "today": sn_store.today()}
     if name == "add":
         kind, new = data.get("kind"), 0
         if kind not in sn_store.MANUAL_KINDS:
@@ -63,8 +64,11 @@ def _api(store, name, data):
         real, fake, old = sn_engine.set_pseudonym(
             store, data.get("kind"), str(data.get("value", "")), str(data.get("fake", "")))
         return {"real": real, "fake": fake, "old": old}
-    if name == "delete":
-        return {"deleted": store.delete(int(data.get("id", 0)))}
+    if name == "delete":                                # several at once: the ticked rows
+        ids = data.get("ids")
+        if not isinstance(ids, list) or not all(type(i) is int for i in ids):
+            raise ValueError("ids")
+        return {"deleted": store.delete(*ids)}
     if name == "ignore":
         store.ignore(str(data.get("value", "")))
         return {"ok": True}

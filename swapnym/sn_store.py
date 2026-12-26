@@ -33,7 +33,14 @@ OWN_KINDS = ("host", "domain", "org", "user", "group", "word")
 # Shape of the automatic pseudonyms. An own pseudonym must not look like one,
 # or a later automatic one could get the same name.
 _AUTO = re.compile(r"(?:srv|user|grp|word)-+\d+|dom-+\d+\.example|mail-+\d+@mail\.example|org\d+co", re.I)
-_COLS = ("id", "kind", "real", "fake", "source", "fqdn_only")
+_COLS = ("id", "kind", "real", "fake", "source", "fqdn_only", "created", "used")
+DAY = 86400
+
+
+def today():
+    """Start of the current day (UTC) in seconds. Dates are kept to the day
+    only: the file does not tell when exactly a text was masked."""
+    return int(time.time()) // DAY * DAY
 
 _HOST = re.compile(r"^[a-z0-9]([a-z0-9_-]*[a-z0-9])?$")
 _DOMAIN = re.compile(r"^([a-z0-9]([a-z0-9_-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*$")
@@ -133,11 +140,17 @@ class Store:
                 fake TEXT NOT NULL UNIQUE,
                 source TEXT NOT NULL,
                 fqdn_only INTEGER NOT NULL DEFAULT 0,
-                created INTEGER NOT NULL);
+                created INTEGER NOT NULL,
+                used INTEGER NOT NULL DEFAULT 0);
             CREATE TABLE IF NOT EXISTS counter (
                 kind TEXT PRIMARY KEY, n INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS ignored (key TEXT PRIMARY KEY);
         """)
+        # Files of older versions have no day of last use. Their names start
+        # with today, or all of them would look unused at once.
+        if "used" not in {r[1] for r in self.db.execute("PRAGMA table_info(mapping)")}:
+            self.db.execute("ALTER TABLE mapping ADD COLUMN used INTEGER NOT NULL DEFAULT 0")
+        self.db.execute("UPDATE mapping SET used = ? WHERE used = 0", (today(),))
         self.db.commit()
 
     def close(self):
@@ -178,22 +191,26 @@ class Store:
         return FORMATS[kind] % n
 
     def add(self, kind, value, source="manual", fqdn_only=False):
-        """Return (pseudonym, created). A known value keeps its pseudonym."""
+        """Return (pseudonym, created). A known value keeps its pseudonym and
+        counts as used today (found in a text again, or imported again)."""
         value = normalize(kind, value, 1 if fqdn_only else 2)
         key = value.lower()
+        day = today()
         with self.lock, self.db:
             row = self.db.execute(
-                "SELECT fake, fqdn_only FROM mapping WHERE key = ?", (key,)).fetchone()
+                "SELECT fake, fqdn_only, used FROM mapping WHERE key = ?", (key,)).fetchone()
             if row:
                 if row[1] and not fqdn_only:
                     self.db.execute("UPDATE mapping SET fqdn_only = 0, source = ? "
                                     "WHERE key = ?", (source, key))
+                if row[2] < day:
+                    self.db.execute("UPDATE mapping SET used = ? WHERE key = ?", (day, key))
                 return row[0], False
             fake = self._fake(kind)
             self.db.execute(
-                "INSERT INTO mapping (kind, real, key, fake, source, fqdn_only, created) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (kind, value, key, fake, source, int(fqdn_only), int(time.time())))
+                "INSERT INTO mapping (kind, real, key, fake, source, fqdn_only, created, used) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (kind, value, key, fake, source, int(fqdn_only), day, day))
             self.db.execute("DELETE FROM ignored WHERE key = ?", (key,))
             return fake, True
 
@@ -221,11 +238,11 @@ class Store:
             if row:
                 # chosen by hand: replaced everywhere, not only in front of a domain
                 self.db.execute("UPDATE mapping SET kind = ?, real = ?, fake = ?, source = 'manual', "
-                                "fqdn_only = 0 WHERE id = ?", (kind, value, fake, row[0]))
+                                "fqdn_only = 0, used = ? WHERE id = ?", (kind, value, fake, today(), row[0]))
             else:
                 self.db.execute(
-                    "INSERT INTO mapping (kind, real, key, fake, source, fqdn_only, created) "
-                    "VALUES (?, ?, ?, ?, 'manual', 0, ?)", (kind, value, key, fake, int(time.time())))
+                    "INSERT INTO mapping (kind, real, key, fake, source, fqdn_only, created, used) "
+                    "VALUES (?, ?, ?, ?, 'manual', 0, ?, ?)", (kind, value, key, fake, today(), today()))
                 self.db.execute("DELETE FROM ignored WHERE key = ?", (key,))
             return value, fake, old
 
@@ -242,9 +259,20 @@ class Store:
             cur = self.db.execute("SELECT %s FROM mapping ORDER BY kind, id" % ", ".join(_COLS))
             return [dict(zip(_COLS, r)) for r in cur]
 
-    def delete(self, row_id):
+    def touch(self, row_ids):
+        """Rows that were replaced in a text or restored: used today."""
+        if not row_ids:
+            return
+        day = today()
         with self.lock, self.db:
-            return self.db.execute("DELETE FROM mapping WHERE id = ?", (row_id,)).rowcount
+            self.db.executemany("UPDATE mapping SET used = ? WHERE id = ? AND used < ?",
+                                [(day, int(i), day) for i in set(row_ids)])
+
+    def delete(self, *row_ids):
+        """Delete rows by id, all in one transaction; return how many there were."""
+        with self.lock, self.db:
+            return sum(self.db.execute("DELETE FROM mapping WHERE id = ?", (int(i),)).rowcount
+                       for i in row_ids)
 
     def ignore(self, value):
         with self.lock, self.db:
