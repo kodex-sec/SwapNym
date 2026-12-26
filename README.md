@@ -63,6 +63,8 @@ and the AI can still reason about gateways and ranges.
 Names that look internal but are unknown are listed under **Please check**.
 One click replaces or ignores them, and SwapNym remembers it.
 
+How SwapNym finds the values, rule by rule: [docs/how-it-works.md](docs/how-it-works.md).
+
 To choose a pseudonym yourself, double-click a name in the original text, for
 example `srv1`, or select it with the mouse (`intern.acme.example`), and enter
 `web-a`. It is stored and restored like the others.
