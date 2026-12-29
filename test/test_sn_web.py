@@ -340,5 +340,32 @@ class NoOutsideContact(unittest.TestCase):
         self.assertEqual(re.findall(r"https?://[^\s\"'<]+|\bsrc=|@import|url\(", page), [])
 
 
+class Theme(unittest.TestCase):
+    """Light or dark: from the system, or chosen with the button."""
+
+    def setUp(self):
+        with open(os.path.join(SRC, "sn_web.html"), encoding="utf-8") as f:
+            self.page = f.read()
+
+    def colours(self, selector):
+        start = self.page.index(selector)
+        block = self.page[start:self.page.index("}", start)]
+        return sorted(re.findall(r"(--[\w-]+|color-scheme):\s*([^;]+);", block))
+
+    def test_dark_colours_are_the_same_twice(self):
+        system = self.colours(":root:not([data-theme=light]) {")
+        chosen = self.colours(":root[data-theme=dark] {")
+        self.assertGreater(len(system), 20)
+        self.assertEqual(system, chosen)
+        # every colour of the light palette has a dark one
+        light = {k for k, _ in self.colours(":root {")}
+        self.assertEqual(light, {k for k, _ in system} | {"--mono", "--sans"})
+
+    def test_choice_is_set_before_the_styles(self):
+        head = self.page[:self.page.index("<style")]
+        self.assertIn('localStorage.getItem("swapnym-theme")', head)
+        self.assertIn('<script nonce="%NONCE%">', head)
+
+
 if __name__ == "__main__":
     unittest.main()

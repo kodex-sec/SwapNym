@@ -190,7 +190,8 @@ sudo apachectl configtest && sudo systemctl reload apache2
 Under **Rules**, first import your inventory and add your company name.
 SwapNym replaces known names reliably; everything else it has to guess. Then
 paste a text under **Mask**, read the result and copy it; paste the answer
-under **Restore**.
+under **Restore**. The sun or moon at the top switches between a light and a
+dark page; until you choose, it follows the setting of your system.
 
 To choose a pseudonym yourself, double-click a name in the original text, for
 example `srv1`, or select it with the mouse (`intern.acme.example`), and enter

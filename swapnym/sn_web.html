@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SwapNym</title>
+<!-- light or dark chosen with the button: set before anything is drawn, so the page does not flash -->
+<script nonce="%NONCE%">try { var t = localStorage.getItem("swapnym-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { /* the system decides */ }</script>
 <style nonce="%NONCE%">
 /* Left the real text (warm), right the text with pseudonyms that may be passed on (cool), the action in between. */
 :root {
@@ -20,8 +22,9 @@
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   color-scheme: light;
 }
+/* dark: from the system, unless light is chosen with the button in the header */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme=light]) {
     --bg: #090c12; --bg-2: #0f131b; --panel: #10151f; --well: #0b0f17; --text: #e6eaf2; --muted: #8a94a8;
     --line: #1d2431; --line-2: #2a3344;
     --accent: #8d7dff; --accent-2: #2fd3bd; --onaccent: #0a0c14; --ring: rgb(141 125 255 / .32);
@@ -33,6 +36,19 @@
     --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 18px 40px -18px rgb(0 0 0 / .75);
     color-scheme: dark;
   }
+}
+/* dark chosen with the button: the same colours */
+:root[data-theme=dark] {
+  --bg: #090c12; --bg-2: #0f131b; --panel: #10151f; --well: #0b0f17; --text: #e6eaf2; --muted: #8a94a8;
+  --line: #1d2431; --line-2: #2a3344;
+  --accent: #8d7dff; --accent-2: #2fd3bd; --onaccent: #0a0c14; --ring: rgb(141 125 255 / .32);
+  --tone-real: #ff8a63; --tone-safe: #2fd3bd;
+  --warn: #f2b552; --warnline: #5a4518; --err: #ff7a74;
+  --k-host: #7ea6ff; --k-domain: #b892ff; --k-org: #ff8cbc; --k-user: #ffc46e; --k-group: #ffb066; --k-word: #a3b1c7;
+  --k-net: #55e0bf; --k-ip6: #55e0bf; --k-mac: #5fd4e6; --k-email: #6fd0ff; --k-secret: #ff6f6f;
+  --dots: rgb(255 255 255 / .04); --glow-1: rgb(141 125 255 / .15); --glow-2: rgb(47 211 189 / .08);
+  --shadow: 0 1px 0 rgb(255 255 255 / .03) inset, 0 18px 40px -18px rgb(0 0 0 / .75);
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -56,9 +72,12 @@ h1 { margin: 0; font-size: 18px; font-weight: 750; letter-spacing: -.02em; }
 h1 span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 h2 { margin: 0; font-size: 14px; }
 nav { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg-2); }
-#about { margin-left: auto; gap: 8px; }
-#who { margin-left: auto; }
-#who:not([hidden]) + #about { margin-left: 0; }     /* signed in: About right of Sign out */
+#about { gap: 8px; }
+#who, #theme { margin-left: auto; }
+#who:not([hidden]) + #theme { margin-left: 0; }     /* signed in: light/dark and About right of Sign out */
+#theme { padding: 5px 8px; }
+#theme .sun, #theme.dark .moon { display: none; }   /* the icon of the other mode */
+#theme.dark .sun { display: block; }
 .ver { padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: 11px var(--mono); }
 /* About: version, links, tips and the README */
 dialog.wide { width: min(900px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
@@ -316,6 +335,7 @@ body.anon nav { visibility: hidden; }
   </nav>
   <span id="who" hidden><span class="avatar" id="who-av" aria-hidden="true"></span><span id="who-name"></span>
     <button id="logout" class="ghost small" data-t="logout"></button></span>
+  <button id="theme" class="ghost small" type="button"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
   <button id="about" class="ghost small" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg><span data-t="about"></span></button>
 </header>
 <main>
@@ -509,9 +529,11 @@ const L = {
   fact_mode: "Runs", fact_local: "on this computer", fact_server: "on a server, one account per user",
   tips: [["Ctrl ↵", " (⌘ ↵ on a Mac): mask or restore the text on the left."], ["Double-click or select", " a name on the left: choose its pseudonym yourself."],
          ["Lock", " in the middle: both sides scroll together, line by line."], ["Wrap", " in the middle: wrap long lines or keep every line on one line."],
-         ["Shift-click", " a box under Rules: select all entries from the last one you ticked."]],
+         ["Shift-click", " a box under Rules: select all entries from the last one you ticked."],
+         ["Sun or moon", " at the top: light or dark page. Until you choose, it follows the system."]],
   wrap: "Wrap long lines", wrap_on: "Long lines are wrapped. Click to keep every line on one line and scroll sideways.",
   wrap_off: "Every line stays on one line. Click to wrap long lines.",
+  to_dark: "Dark mode", to_light: "Light mode",
   lock: "Scroll both sides together", lock_on: "Both sides scroll together, line by line. Click to scroll them one by one.",
   lock_off: "The sides scroll one by one. Click to scroll them together.",
   own_text: v => "When you restore, every occurrence of the pseudonym becomes " + v + " again. Choose one that does not otherwise appear in your texts and gives nothing away.",
@@ -711,6 +733,26 @@ function drawLock() {
   for (const b of document.querySelectorAll(".lock")) {
     b.setAttribute("aria-pressed", lock); b.setAttribute("aria-label", L.lock); b.title = lock ? L.lock_on : L.lock_off;
   }
+}
+// ---- light or dark: the system decides until the button is used. A choice that
+// equals the system is forgotten, so the page follows the system again.
+const darkSystem = matchMedia("(prefers-color-scheme: dark)");
+let theme = document.documentElement.dataset.theme || null;   // set in <head> already
+const isDark = () => theme ? theme === "dark" : darkSystem.matches;
+function drawTheme() {
+  if (theme) document.documentElement.dataset.theme = theme;
+  else delete document.documentElement.dataset.theme;
+  const b = $("theme"), dark = isDark();
+  b.classList.toggle("dark", dark);
+  b.setAttribute("aria-label", dark ? L.to_light : L.to_dark);
+  b.title = dark ? L.to_light : L.to_dark;
+}
+function switchTheme() {
+  const want = isDark() ? "light" : "dark";
+  theme = want === (darkSystem.matches ? "dark" : "light") ? null : want;
+  try { if (theme) localStorage.setItem("swapnym-theme", theme); else localStorage.removeItem("swapnym-theme"); }
+  catch (e) { /* only for this visit */ }
+  drawTheme();
 }
 async function mask() {
   const text = $("m-in").value;
@@ -930,7 +972,7 @@ function texts() {
   $("n-kind").setAttribute("aria-label", L.kind); $("n-age").setAttribute("aria-label", L.used); $("n-all").setAttribute("aria-label", L.pick_all); $("n-all").title = L.pick_all;
   $("a-val").setAttribute("aria-label", L.add_title); $("a-kind").setAttribute("aria-label", L.kind);
   $("m-out").dataset.empty = L.empty_mask; $("r-out").dataset.empty = L.empty_restore;
-  kindSelect($("a-kind"), "org"); kindSelect($("d-kind"), "host", OWN); drawLock(); drawWrap();
+  kindSelect($("a-kind"), "org"); kindSelect($("d-kind"), "host", OWN); drawLock(); drawWrap(); drawTheme();
   $("da-tips").replaceChildren(...L.tips.map(([key, text]) => { const li = el("li"); li.append(el("b", key), text); return li; }));
   $("da-close").setAttribute("aria-label", L.close); $("da-close").title = L.close;
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -1102,6 +1144,8 @@ async function openAbout() {
   $("d-about").showModal(); $("da-close").focus();
 }
 $("about").onclick = openAbout;
+$("theme").onclick = switchTheme;
+darkSystem.addEventListener("change", drawTheme);   // the system switches, for example at night
 $("da-close").onclick = () => $("d-about").close();
 $("acct-del").onclick = () => {
   $("dd-pass").value = ""; $("dd-err").hidden = true; $("dd-text").textContent = L.del_text(me.user);
