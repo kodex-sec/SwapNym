@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SwapNym</title>
-<!-- light or dark chosen with the button: set before anything is drawn, so the page does not flash -->
-<script nonce="%NONCE%">try { var t = localStorage.getItem("swapnym-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { /* the system decides */ }</script>
+<!-- light or dark and the layout chosen with the buttons: set before anything is drawn, so the page does not flash -->
+<script nonce="%NONCE%">try { var t = localStorage.getItem("swapnym-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  if (localStorage.getItem("swapnym-layout") === "rows") document.documentElement.dataset.layout = "rows"; } catch (e) { /* nothing chosen: system colours, side by side */ }</script>
 <style nonce="%NONCE%">
-/* Left the real text (warm), right the text with pseudonyms that may be passed on (cool), the action in between. */
+/* First the real text (warm), then the text with pseudonyms that may be passed on (cool), the action in between. */
 :root {
   --bg: #f4f5f9; --bg-2: #eceef4; --panel: #ffffff; --well: #fafbfd; --text: #121722; --muted: #5b6477;
   --line: #e1e4ec; --line-2: #cfd4e0;
@@ -176,13 +177,23 @@ main { display: flex; flex-direction: column; flex: 1; width: 100%; max-width: 1
 .rail::before { content: ""; position: absolute; top: 18px; bottom: 18px; left: 50%; width: 1px;
   background: linear-gradient(180deg, transparent, var(--line-2) 22%, var(--line-2) 78%, transparent); }
 .rail > * { position: relative; }
-button.go { flex-direction: column; gap: 3px; width: 70px; padding: 15px 0 12px; border: 0; border-radius: 999px; color: var(--onaccent);
+button.go { flex-direction: column; gap: 3px; width: 80px; padding: 15px 0 12px; border: 0; border-radius: 999px; color: var(--onaccent);
   background: linear-gradient(160deg, var(--accent), var(--accent-2)); font-size: 12px; font-weight: 750; letter-spacing: .02em;
   box-shadow: 0 12px 28px -12px var(--accent), 0 0 0 6px var(--bg); }
 button.go svg { width: 22px; height: 22px; transition: transform .2s; }
-button.go:hover { filter: brightness(1.08) saturate(1.1); }
-button.go:hover svg { transform: translateX(3px); }
+button.go:not([aria-disabled=true]):hover { filter: brightness(1.08) saturate(1.1); }
+button.go:not([aria-disabled=true]):hover .arrow { transform: translateX(3px); }
 button.go.ready { animation: pulse 1.8s ease-in-out infinite; }
+/* The button shows the state: nothing yet (empty field), done (a pasted text is
+   masked at once), or to do (the text was changed): only then it is needed. */
+button.go[aria-disabled=true] { cursor: default; }
+button.go[aria-disabled=true]:active { transform: none; }
+button.go.idle { background: var(--panel); color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--line-2), 0 0 0 6px var(--bg); }
+button.go.done { background: var(--panel); color: var(--accent-2);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-2) 55%, transparent), 0 0 0 6px var(--bg); }
+button.go .check, button.go.done .arrow { display: none; }
+button.go.done .check { display: block; }
+.kbd.off { visibility: hidden; }
 button.tog { width: 36px; height: 36px; padding: 0; border-radius: 50%; color: var(--muted); box-shadow: 0 0 0 6px var(--bg); }
 button.tog[aria-pressed=true] { border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); color: var(--accent); }
 button.lock .open, button.lock[aria-pressed=false] .shut { display: none; }
@@ -191,19 +202,30 @@ button.tog svg { width: 17px; height: 17px; }
 /* word wrap off: one line stays one line, the fields scroll sideways */
 body.unwrapped .pane textarea, body.unwrapped .out, body.unwrapped .mirror { white-space: pre; overflow-wrap: normal; }
 @keyframes pulse { 50% { box-shadow: 0 12px 28px -12px var(--accent), 0 0 0 6px var(--bg), 0 0 0 12px color-mix(in srgb, var(--accent) 22%, transparent); } }
+/* one below the other, chosen with the layout button: the rail lies between the
+   fields as on a narrow window (the same rules below), the fields share the height */
+@media (width > 900px) {
+  :root[data-layout=rows] .cols { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); min-height: 440px; }
+  :root[data-layout=rows] .rail { flex-direction: row; }
+  :root[data-layout=rows] .rail::before { top: 50%; bottom: auto; left: 18px; right: 18px; width: auto; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--line-2) 22%, var(--line-2) 78%, transparent); }
+  :root[data-layout=rows] button.go { flex-direction: row; gap: 8px; width: auto; min-width: 140px; padding: 10px 24px; }
+  :root[data-layout=rows] button.go .arrow { transform: rotate(90deg); }
+  :root[data-layout=rows] button.go:not([aria-disabled=true]):hover .arrow { transform: rotate(90deg) translateX(3px); }
+}
 @media (max-width: 900px) {
   .cols { grid-template-columns: minmax(0, 1fr); }
   .rail { flex-direction: row; }
   .rail::before { top: 50%; bottom: auto; left: 18px; right: 18px; width: auto; height: 1px;
     background: linear-gradient(90deg, transparent, var(--line-2) 22%, var(--line-2) 78%, transparent); }
-  button.go { flex-direction: row; gap: 8px; width: auto; padding: 10px 24px; }
-  button.go svg { transform: rotate(90deg); }
-  button.go:hover svg { transform: rotate(90deg) translateX(3px); }
+  button.go { flex-direction: row; gap: 8px; width: auto; min-width: 140px; padding: 10px 24px; }
+  button.go .arrow { transform: rotate(90deg); }
+  button.go:not([aria-disabled=true]):hover .arrow { transform: rotate(90deg) translateX(3px); }
   /* one below the other: each field gets a part of the window, the page scrolls */
   #p-mask, #p-restore, .cols { flex: none; }
   .cols { min-height: 0; }
   .pane textarea, .out { flex: none; height: 42vh; min-height: 200px; }
-  .kbd { display: none; }
+  .kbd, button.layout { display: none; }       /* always one below the other */
 }
 
 /* one colour per kind of value, in the text and in the summary */
@@ -364,10 +386,11 @@ body.anon nav { visibility: hidden; }
         <textarea id="m-in" aria-labelledby="l1" spellcheck="false" autocomplete="off"></textarea>
       </div>
       <div class="rail">
-        <button id="m-go" class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span data-t="do_mask"></span></button>
-        <kbd class="kbd"></kbd>
+        <button id="m-go" class="go"><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="go-label"></span></button>
+        <kbd class="kbd" id="m-kbd"></kbd>
         <button class="tog lock" type="button" aria-pressed="true"><svg class="shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg></button>
         <button class="tog wrap" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M4 18h5"/><path d="M15 15.5l-2.5 2.5 2.5 2.5"/></svg></button>
+        <button class="tog layout" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/></svg></button>
       </div>
       <div class="pane">
         <div class="top"><h2 data-t="masked"></h2>
@@ -390,10 +413,11 @@ body.anon nav { visibility: hidden; }
         <textarea id="r-in" aria-labelledby="l2" spellcheck="false" autocomplete="off"></textarea>
       </div>
       <div class="rail">
-        <button id="r-go" class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span data-t="do_restore"></span></button>
-        <kbd class="kbd"></kbd>
+        <button id="r-go" class="go"><svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="go-label"></span></button>
+        <kbd class="kbd" id="r-kbd"></kbd>
         <button class="tog lock" type="button" aria-pressed="true"><svg class="shut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><svg class="open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/></svg></button>
         <button class="tog wrap" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4M4 18h5"/><path d="M15 15.5l-2.5 2.5 2.5 2.5"/></svg></button>
+        <button class="tog layout" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/></svg></button>
       </div>
       <div class="pane src">
         <div class="top"><h2 data-t="restored"></h2>
@@ -487,7 +511,7 @@ body.anon nav { visibility: hidden; }
 "use strict";
 const L = {
   tab_mask: "Mask", tab_restore: "Restore", tab_rules: "Rules", tab_settings: "Settings", rules_title: "Names and pseudonyms",
-  lead_mask: "Paste a text: a log, a config, an e-mail or any other document. Real names are replaced by pseudonyms, the same value always by the same one. The text itself is not stored. Double-click or select a name on the left to choose its pseudonym yourself.",
+  lead_mask: "Paste a text: a log, a config, an e-mail or any other document. Real names are replaced by pseudonyms, the same value always by the same one. The text itself is not stored. Double-click or select a name in the original text to choose its pseudonym yourself.",
   lead_restore: "Paste a text with pseudonyms, for example the answer you got back. The pseudonyms are turned back into the real values.",
   lead_rules: "Every value SwapNym knows and the pseudonym that replaces it. They are kept on this computer only.",
   lead_rules_user: "Your names and pseudonyms. Other users do not see them, and you do not see theirs.",
@@ -495,12 +519,18 @@ const L = {
   user_name: "User name", password: "Password", login: "Sign in", signup: "Create account", logout: "Sign out",
   login_hint: "New here? Enter a name and a password of at least 8 characters, then Create account. Password forgotten: the administrator can set a new one, your names are kept.",
   original: "Original text", masked: "Masked text", answer: "Text with pseudonyms", restored: "With real values",
-  clear: "Clear", do_mask: "Mask", do_restore: "Restore", copy: "Copy", copied: "Copied",
+  clear: "Clear", do_mask: "Mask", do_restore: "Restore", done_mask: "Masked", done_restore: "Restored", copy: "Copy", copied: "Copied",
+  ph_mask: "Paste a text here. It is masked at once.",
+  ph_restore: "Paste the text with pseudonyms here, for example the answer. The real values come back at once.",
+  go_idle_m: "Paste a text first.", go_done_m: "Masked. Change the original text to mask it again.",
+  go_ready_m: k => "Mask the changed text (" + k + ")",
+  go_idle_r: "Paste a text first.", go_done_r: "Restored. Change the text with pseudonyms to restore it again.",
+  go_ready_r: k => "Restore the changed text (" + k + ")",
   empty_mask: "The masked text appears here. Read it before you copy it.", empty_restore: "The text with the real values appears here.",
   none: "Nothing was replaced.", replaced: "Replaced: ", cut: "Passwords and keys are removed for good and cannot be restored.",
   nrest: n => n + (n === 1 ? " value" : " values") + " restored.",
   redacted: "Fill in the places marked [REDACTED-...] yourself.",
-  check: "Please check: not replaced", check_text: "These look like internal names, but SwapNym does not know them. Unknown names without a digit may be missing here, so read the text on the right too.",
+  check: "Please check: not replaced", check_text: "These look like internal names, but SwapNym does not know them. Unknown names without a digit may be missing here, so read the masked text too.",
   replace: "Replace", ignore: "Ignore",
   coll: v => "The input already contains pseudonyms (" + v + "). When you restore, they become real values. Was this text masked before?",
   add_title: "Add names", add_text: "One per line, for example the company name, users or AD groups.", add: "Add",
@@ -527,15 +557,18 @@ const L = {
   about_tagline: "Swap real names for pseudonyms before a text is passed on, and put them back into the answer. No cloud service, no telemetry, no third-party packages.",
   fact_version: "Version", fact_license: "License", fact_deps: "Dependencies", fact_deps_v: "none, Python standard library",
   fact_mode: "Runs", fact_local: "on this computer", fact_server: "on a server, one account per user",
-  tips: [["Ctrl ↵", " (⌘ ↵ on a Mac): mask or restore the text on the left."], ["Double-click or select", " a name on the left: choose its pseudonym yourself."],
-         ["Lock", " in the middle: both sides scroll together, line by line."], ["Wrap", " in the middle: wrap long lines or keep every line on one line."],
+  tips: [["Paste", " a text: it is masked or restored at once. After you change it, click the button in the middle or press Ctrl ↵ (⌘ ↵ on a Mac)."], ["Double-click or select", " a name in the original text: choose its pseudonym yourself."],
+         ["Lock", " in the middle: both fields scroll together, line by line."], ["Wrap", " in the middle: wrap long lines or keep every line on one line."],
+         ["Two boxes", " in the middle: the fields one below the other, each as wide as the window, or side by side again. A narrow window always shows them one below the other."],
          ["Shift-click", " a box under Rules: select all entries from the last one you ticked."],
          ["Sun or moon", " at the top: light or dark page. Until you choose, it follows the system."]],
   wrap: "Wrap long lines", wrap_on: "Long lines are wrapped. Click to keep every line on one line and scroll sideways.",
   wrap_off: "Every line stays on one line. Click to wrap long lines.",
   to_dark: "Dark mode", to_light: "Light mode",
-  lock: "Scroll both sides together", lock_on: "Both sides scroll together, line by line. Click to scroll them one by one.",
-  lock_off: "The sides scroll one by one. Click to scroll them together.",
+  layout: "Fields one below the other", layout_on: "The fields are one below the other. Click to show them side by side.",
+  layout_off: "The fields are side by side. Click to show them one below the other, each as wide as the window.",
+  lock: "Scroll both fields together", lock_on: "Both fields scroll together, line by line. Click to scroll them one by one.",
+  lock_off: "The fields scroll one by one. Click to scroll them together.",
   own_text: v => "When you restore, every occurrence of the pseudonym becomes " + v + " again. Choose one that does not otherwise appear in your texts and gives nothing away.",
   own_old: f => "Pseudonym now: " + f + ". Older texts that contain it can no longer be restored after a change.",
   own_saved: (v, f) => v + " → " + f, own_lost: f => " " + f + " can no longer be restored.",
@@ -552,6 +585,7 @@ const L = {
   failed: "That did not work"
 };
 const $ = id => document.getElementById(id);
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const MAX_BODY = 20 * 1024 * 1024;                   // as in sn_web.py
 const KINDS = ["host", "domain", "org", "user", "group", "word", "net"];
 const OWN = KINDS.filter(k => k !== "net");
@@ -620,10 +654,18 @@ function show(box, segments, real) {
 function chip(kind, text) {
   const c = el("span", text, "chip"); c.dataset.k = kind; return c;
 }
-// the big button pulses while the input has no result yet
+// The big button shows the state: idle (empty field), done (a pasted text is
+// masked at once) or ready (the text was changed: only then it is needed).
 function ready() {
-  $("m-go").classList.toggle("ready", !last.mask && !!$("m-in").value);
-  $("r-go").classList.toggle("ready", !last.restore && !!$("r-in").value);
+  const key = MAC ? "⌘ + Enter" : "Ctrl + Enter";
+  for (const [s, result, k] of [["m", last.mask, "mask"], ["r", last.restore, "restore"]]) {
+    const b = $(s + "-go"), state = !$(s + "-in").value ? "idle" : result ? "done" : "ready";
+    for (const c of ["idle", "done", "ready"]) b.classList.toggle(c, c === state);
+    b.setAttribute("aria-disabled", state !== "ready");
+    b.querySelector(".go-label").textContent = L[(state === "done" ? "done_" : "do_") + k];
+    b.title = state === "ready" ? L["go_ready_" + s](key) : L["go_" + state + "_" + s];
+    $(s + "-kbd").classList.toggle("off", state !== "ready");
+  }
 }
 function drawMask() {
   const r = last.mask, info = $("m-info");
@@ -734,6 +776,16 @@ function drawLock() {
     b.setAttribute("aria-pressed", lock); b.setAttribute("aria-label", L.lock); b.title = lock ? L.lock_on : L.lock_off;
   }
 }
+// ---- the fields side by side or one below the other (a narrow window: always below)
+let rows = document.documentElement.dataset.layout === "rows";   // set in <head> already
+function drawLayout() {
+  if (rows) document.documentElement.dataset.layout = "rows";
+  else delete document.documentElement.dataset.layout;
+  for (const b of document.querySelectorAll(".layout")) {
+    b.setAttribute("aria-pressed", rows); b.setAttribute("aria-label", L.layout); b.title = rows ? L.layout_on : L.layout_off;
+  }
+  for (const id in PARTNER) $(id).tops = null;     // other widths, other lines
+}
 // ---- light or dark: the system decides until the button is used. A choice that
 // equals the system is forgotten, so the page follows the system again.
 const darkSystem = matchMedia("(prefers-color-scheme: dark)");
@@ -810,6 +862,7 @@ async function saveOwn() {
   catch (e) { $("d-err").textContent = e.message; $("d-err").hidden = false; return; }
   $("d-own").close();
   say(L.own_saved(r.real, r.fake) + (r.old ? L.own_lost(r.old) : ""));
+  stale = !!r.old;                                  // a restored text may use the old pseudonym
   await mask();
 }
 // ---- rules: search, one kind, last use; tick rows and delete them together
@@ -899,6 +952,9 @@ function askDelete(rows) {
   $("dr-err").hidden = true;
   $("d-rm").showModal(); $("dr-no").focus();        // Enter alone deletes nothing
 }
+// Names changed under Rules: a result shown under Mask or Restore is out of
+// date and is done again when its tab is opened (the same, finished text).
+let stale = false;
 async function doDelete() {
   const ids = doomed.map(n => n.id);
   let r;
@@ -907,6 +963,7 @@ async function doDelete() {
   $("d-rm").close();
   for (const id of ids) picked.delete(id);
   say(L.rm_done(r.deleted));
+  stale = true;
   await loadNames();
 }
 async function loadNames() {
@@ -923,7 +980,7 @@ async function copy(text) {
 }
 // ---- sign-in (server with --users); with the token "me" answers at once
 function clearAll() {
-  last = {}; names = []; shown = []; doomed = []; picked.clear();
+  last = {}; names = []; shown = []; doomed = []; picked.clear(); stale = false;
   for (const id of ["m-in", "r-in", "a-val", "n-find", "l-pass"]) $(id).value = "";
   order = "none"; $("n-age").value = "";
   filters(); drawMask(); drawRestore(); drawNames();
@@ -964,7 +1021,10 @@ function tab(name) {
     $("tab-" + t).setAttribute("aria-selected", t === name);
   }
   if (name === "rules") loadNames();
-  else if (name !== "settings") $(name[0] + "-in").focus();
+  else if (name !== "settings") {
+    if (stale) { stale = false; if (last.mask) mask(); if (last.restore) restore(); }
+    $(name[0] + "-in").focus();
+  }
 }
 function texts() {
   for (const e of document.querySelectorAll("[data-t]")) e.textContent = L[e.dataset.t];
@@ -972,15 +1032,17 @@ function texts() {
   $("n-kind").setAttribute("aria-label", L.kind); $("n-age").setAttribute("aria-label", L.used); $("n-all").setAttribute("aria-label", L.pick_all); $("n-all").title = L.pick_all;
   $("a-val").setAttribute("aria-label", L.add_title); $("a-kind").setAttribute("aria-label", L.kind);
   $("m-out").dataset.empty = L.empty_mask; $("r-out").dataset.empty = L.empty_restore;
-  kindSelect($("a-kind"), "org"); kindSelect($("d-kind"), "host", OWN); drawLock(); drawWrap(); drawTheme();
+  kindSelect($("a-kind"), "org"); kindSelect($("d-kind"), "host", OWN); drawLock(); drawWrap(); drawLayout(); drawTheme();
   $("da-tips").replaceChildren(...L.tips.map(([key, text]) => { const li = el("li"); li.append(el("b", key), text); return li; }));
   $("da-close").setAttribute("aria-label", L.close); $("da-close").title = L.close;
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-  for (const k of document.querySelectorAll(".kbd")) k.textContent = mac ? "⌘ ↵" : "Ctrl ↵";
-  $("m-go").title = $("r-go").title = mac ? "⌘ + Enter" : "Ctrl + Enter";
+  for (const k of document.querySelectorAll(".kbd")) k.textContent = MAC ? "⌘ ↵" : "Ctrl ↵";
+  $("m-in").placeholder = L.ph_mask; $("r-in").placeholder = L.ph_restore;
+  ready();
 }
 for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => tab(b.dataset.tab);
-$("m-go").onclick = mask; $("r-go").onclick = restore;
+// only a button that has something to do works
+$("m-go").onclick = () => { if ($("m-go").getAttribute("aria-disabled") !== "true") mask(); };
+$("r-go").onclick = () => { if ($("r-go").getAttribute("aria-disabled") !== "true") restore(); };
 // an old result must not be copied for a changed input
 $("m-in").oninput = () => { $("m-in").tops = null; if (last.mask) { last.mask = null; drawMask(); } ready(); };
 $("r-in").oninput = () => { $("r-in").tops = null; if (last.restore) { last.restore = null; drawRestore(); } ready(); };
@@ -999,6 +1061,13 @@ for (const b of document.querySelectorAll(".lock")) b.onclick = () => {
   try { localStorage.setItem("swapnym-lock", lock ? "on" : "off"); } catch (e) { /* only for this visit */ }
   drawLock();
   if (lock) follow($($("p-mask").hidden ? "r-in" : "m-in"));
+};
+for (const b of document.querySelectorAll(".layout")) b.onclick = () => {
+  rows = !rows;
+  try { if (rows) localStorage.setItem("swapnym-layout", "rows"); else localStorage.removeItem("swapnym-layout"); }
+  catch (e) { /* only for this visit */ }
+  drawLayout();
+  follow($($("p-mask").hidden ? "r-in" : "m-in"));
 };
 $("m-in").onpaste = () => setTimeout(mask, 0); $("r-in").onpaste = () => setTimeout(restore, 0);
 $("m-clear").onclick = () => { $("m-in").value = ""; mask(); $("m-in").focus(); };
@@ -1038,7 +1107,7 @@ $("d-own").onkeydown = e => {
 };
 $("a-go").onclick = async () => {
   const r = await api("add", {kind: $("a-kind").value, values: $("a-val").value});
-  $("a-val").value = ""; say(L.imported(r.new, r.found)); await loadNames();
+  $("a-val").value = ""; say(L.imported(r.new, r.found)); stale = true; await loadNames();
 };
 $("i-go").onclick = () => $("i-file").click();
 $("i-file").onchange = async () => {
@@ -1046,11 +1115,15 @@ $("i-file").onchange = async () => {
   try {
     const r = await api("import", {text: await f.text()});
     say(L.imported(r.new, r.found) + (r.rejected.length ? L.rejected(r.rejected.join(", ")) : ""), r.rejected.length > 0);
+    stale = true;
     await loadNames();
   } finally { $("i-file").value = ""; }
 };
+// Ctrl/Cmd + Enter anywhere on Mask or Restore, not only in the text field
 document.addEventListener("keydown", e => {
-  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { if (e.target.id === "m-in") mask(); if (e.target.id === "r-in") restore(); }
+  if (!(e.metaKey || e.ctrlKey) || e.key !== "Enter" || e.isComposing || document.querySelector("dialog[open]")) return;
+  const s = !$("p-mask").hidden ? "m" : !$("p-restore").hidden ? "r" : "";
+  if (s) { e.preventDefault(); $(s + "-go").click(); }
 });
 $("login").onsubmit = e => { e.preventDefault(); enter("login"); };
 $("l-new").onclick = () => enter("signup");

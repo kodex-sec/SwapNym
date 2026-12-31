@@ -190,8 +190,13 @@ sudo apachectl configtest && sudo systemctl reload apache2
 Under **Rules**, first import your inventory and add your company name.
 SwapNym replaces known names reliably; everything else it has to guess. Then
 paste a text under **Mask**, read the result and copy it; paste the answer
-under **Restore**. The sun or moon at the top switches between a light and a
-dark page; until you choose, it follows the setting of your system.
+under **Restore**. Pasting masks or restores at once; after you change the
+text, click the button in the middle or press Ctrl+Enter (⌘+Enter on a Mac).
+The button with the two boxes, also in the middle, puts the fields one below
+the other, each as wide as the window, which helps with long lines; a narrow
+window always shows them that way. The sun or moon at the top switches between
+a light and a dark page; until you choose, it follows the setting of your
+system. SwapNym remembers both choices in the browser.
 
 To choose a pseudonym yourself, double-click a name in the original text, for
 example `srv1`, or select it with the mouse (`intern.acme.example`), and enter
@@ -299,7 +304,7 @@ Every dot is a passed test. At the end it says how many ran, and the last
 line must be `OK`:
 
 ```
-Ran 82 tests in 15.4s
+Ran 85 tests in 15.3s
 
 OK
 ```
@@ -326,6 +331,7 @@ it with the output.
 | Users | Sign-in and own names per user. Wrong or weak input is refused; after five wrong passwords even the right one has to wait. New password by the administrator, deleting an account removes everything, account numbers are never reused. |
 | Examples | The nginx, Apache and systemd examples fit together, and `install.sh` installs exactly them. |
 | NoOutsideContact | The program contains no code that connects to other machines, and the page loads nothing from the internet. The page knows the size limit of the server. |
+| Look | Light or dark and the layout chosen with the buttons are set before the page is drawn. The dark colours and the layout one below the other are written twice (from the system or a narrow window, and as chosen) and must be the same. |
 
 ## License
 

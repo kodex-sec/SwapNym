@@ -340,8 +340,8 @@ class NoOutsideContact(unittest.TestCase):
         self.assertEqual(re.findall(r"https?://[^\s\"'<]+|\bsrc=|@import|url\(", page), [])
 
 
-class Theme(unittest.TestCase):
-    """Light or dark: from the system, or chosen with the button."""
+class Look(unittest.TestCase):
+    """Light or dark, the fields side by side or one below the other."""
 
     def setUp(self):
         with open(os.path.join(SRC, "sn_web.html"), encoding="utf-8") as f:
@@ -364,7 +364,23 @@ class Theme(unittest.TestCase):
     def test_choice_is_set_before_the_styles(self):
         head = self.page[:self.page.index("<style")]
         self.assertIn('localStorage.getItem("swapnym-theme")', head)
+        self.assertIn('localStorage.getItem("swapnym-layout")', head)
         self.assertIn('<script nonce="%NONCE%">', head)
+
+    def rules(self, media, prefix=""):
+        """Selector (without prefix) -> declarations, in one media block."""
+        start = self.page.index(media)
+        block = self.page[start:self.page.index("\n}\n", start)]
+        return {sel.replace(prefix, "").strip(): sorted(d.strip() for d in body.split(";") if d.strip())
+                for sel, body in re.findall(r"\n  ([^{}\n]+?)\s*\{([^}]*)\}", block)}
+
+    def test_rows_look_like_a_narrow_window(self):
+        chosen = self.rules("@media (width > 900px)", ":root[data-layout=rows]")
+        narrow = self.rules("@media (max-width: 900px)")
+        for sel in (".rail", ".rail::before", "button.go", "button.go .arrow",
+                    "button.go:not([aria-disabled=true]):hover .arrow"):
+            self.assertEqual(chosen[sel], narrow[sel], sel)
+        self.assertIn("button.layout", "".join(narrow))     # no button where it changes nothing
 
 
 if __name__ == "__main__":
